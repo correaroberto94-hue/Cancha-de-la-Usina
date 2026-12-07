@@ -1,0 +1,18 @@
+{
+  "name": "Reservas Fútbol 5",
+  "short_name": "Turnos F5",
+  "description": "Reservá tu cancha de fútbol 5 online al instante.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f8fafc",
+  "theme_color": "#0f172a",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
