@@ -465,7 +465,7 @@
             </div>
             <div>
               <p class="font-bold text-slate-900">2. Señas y confirmación de turnos</p>
-              <p class="mt-0.5">Al pre-reservar un horario, se solicita una seña orientativa del <strong>${senaPct}%</strong> dentro de los <strong>${espera} minutos</strong> indicados y adjuntar el comprobante correspondiente para sostener la reserva.</p>
+              <p class="mt-0.5">Al pre-reservar un horario, se solicita una seña orientativa del <strong>${senaPct}%</strong> dentro de los <strong>${espera} minutos</strong> indicados y adjuntar el comprobante correspondiente para sostener la reserva. En caso de no asistir, el monto abonado no se devuelve.</p>
             </div>
             <div>
               <p class="font-bold text-slate-900">3. Puntualidad, suspensiones y mensualidades</p>
@@ -862,11 +862,13 @@
         const { data, error } = await sb.rpc('buscar_cliente_por_email', { p_email: email });
         if (!error) {
           const found = Array.isArray(data) ? data[0] : data;
-          if (found && found.nombre && found.telefono) {
+          if (found && found.nombre && found.telefono && found.foto_url) {
+            const prev = JSON.parse(localStorage.getItem('f5_player_profile') || '{}');
             localStorage.setItem('f5_player_profile', JSON.stringify({
+              ...prev,
               nombre: found.nombre,
               telefono: found.telefono,
-              foto_url: found.foto_url || './icon.svg',
+              foto_url: found.foto_url,
               email
             }));
           }
@@ -1240,7 +1242,7 @@
             </button>
             <div class="relative flex items-center justify-center">
               <div class="border-t border-slate-800 w-full"></div>
-              <span class="bg-slate-900 px-2.5 text-[11px] font-semibold text-slate-500 uppercase shrink-0">o con tu WhatsApp</span>
+              <span class="bg-slate-900 px-2.5 text-[11px] font-semibold text-slate-500 uppercase shrink-0">Completá tus datos</span>
               <div class="border-t border-slate-800 w-full"></div>
             </div>
           `}
@@ -1374,23 +1376,57 @@
           fotoUrl = await uploadToBucket(pendingProfileFile, 'perfiles');
         }
 
-        const { error: regErr } = await sb.rpc('registrar_cliente_publico', {
-          p_nombre: nombre,
-          p_telefono: telefono,
-          p_pin: pin,
-          p_foto_url: fotoUrl,
-          p_email: adminSession?.user?.email || null
-        });
-        if (regErr) throw regErr;
+        let rpcSaved = false;
+        try {
+          const { error: regErr } = await sb.rpc('registrar_cliente_publico', {
+            p_nombre: nombre,
+            p_telefono: telefono,
+            p_pin: pin,
+            p_foto_url: fotoUrl,
+            p_email: adminSession?.user?.email || null
+          });
+          if (!regErr) {
+            rpcSaved = true;
+          } else {
+            // Fallback por si la función SQL tiene otra firma o no acepta p_email
+            const { error: regErr2 } = await sb.rpc('registrar_cliente_publico', {
+              p_nombre: nombre,
+              p_telefono: telefono,
+              p_pin: pin,
+              p_foto_url: fotoUrl
+            });
+            if (!regErr2) {
+              rpcSaved = true;
+              try {
+                await sb.rpc('vincular_email_cliente', {
+                  p_telefono: telefono,
+                  p_email: adminSession?.user?.email || null
+                });
+              } catch (_) {}
+            } else {
+              // Último respaldo directo sobre clientes si la RPC falla en BD
+              const { error: upErr } = await sb.from('clientes').upsert({
+                nombre,
+                telefono,
+                pin,
+                foto_url: fotoUrl,
+                email: adminSession?.user?.email || null
+              }, { onConflict: 'telefono' });
+              if (!upErr) rpcSaved = true;
+            }
+          }
+        } catch (_) {}
 
         localStorage.setItem('f5_player_profile', JSON.stringify({
           nombre,
           telefono,
           foto_url: fotoUrl,
+          pin,
           email: adminSession?.user?.email || null,
           acepto_tyc: true,
           tyc_fecha: new Date().toISOString(),
-          tyc_version: APP_VERSION
+          tyc_version: APP_VERSION,
+          synced_remote: rpcSaved
         }));
 
         pendingProfileFile = null;
