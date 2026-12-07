@@ -128,6 +128,30 @@
       <div id="heroDots" class="relative z-10 pb-4 flex items-center justify-center gap-2"></div>
     </section>
 
+    <!-- TRANSICIÓN AL CAMBIAR DE PANTALLA -->
+    <div id="playerSectionLoader" class="hidden px-4 py-10 text-center">
+      <div class="inline-flex items-center gap-2.5 px-5 py-3 rounded-2xl bg-slate-900/95 border border-emerald-500/40 text-emerald-300 text-sm font-bold shadow-lg">
+        <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping"></span>
+        <span id="playerSectionLoaderText">Cargando...</span>
+      </div>
+    </div>
+
+    <!-- PANTALLA: MIS RESERVAS -->
+    <section id="misReservasSection" class="hidden px-4 pt-6 space-y-4">
+      <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 sm:p-5 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <span class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-400">Tus turnos</span>
+            <h3 class="text-base font-extrabold text-white">Mis reservas</h3>
+          </div>
+          <button type="button" onclick="scrollToPlayerSection('reservar')" class="px-3 py-1.5 rounded-xl bg-emerald-500 text-slate-950 text-xs font-bold hover:bg-emerald-400">
+            + Nuevo turno
+          </button>
+        </div>
+        <div id="misReservasListBox" class="space-y-2.5"></div>
+      </div>
+    </section>
+
     <!-- SECCIÓN: RESERVAR (GRILLA DE DÍAS Y HORARIOS) -->
     <section id="grilla" class="px-4 pt-6 space-y-5">
       <div id="courtSection" class="hidden">
@@ -149,7 +173,7 @@
 
       <!-- ACCESOS RÁPIDOS: MIS RESERVAS Y MI PERFIL -->
       <div class="grid grid-cols-2 gap-3 pt-1">
-        <button type="button" onclick="openMyBookingsModal()" class="bg-slate-900/90 hover:bg-slate-800/90 border border-slate-800 rounded-2xl p-4 text-left transition flex flex-col justify-between gap-2">
+        <button type="button" onclick="setPlayerSubScreen('mis-reservas', true)" class="bg-slate-900/90 hover:bg-slate-800/90 border border-slate-800 rounded-2xl p-4 text-left transition flex flex-col justify-between gap-2">
           <span class="text-2xl">📅</span>
           <div>
             <p class="font-extrabold text-sm text-white">Mis reservas</p>
@@ -268,7 +292,7 @@
     </div>
 
     <div class="flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5">
-      <span id="appVersionBadge" class="font-mono text-[11px] text-slate-500">Versión v1.9.1</span>
+      <span id="appVersionBadge" class="font-mono text-[11px] text-slate-500">Versión v1.9.2</span>
       <span class="text-slate-700">·</span>
       <button type="button" onclick="checkAndUpdateApp()" class="text-[11px] font-bold text-emerald-400 hover:text-emerald-300 underline">
         🔄 Buscar / Actualizar versión
@@ -377,7 +401,7 @@
     let deferredPrompt = null;
     let pendingProfileFile = null;
     let posState = null;
-    const APP_VERSION = 'v1.9.1';
+    const APP_VERSION = 'v1.9.2';
 
     const isPlayerAuthenticated = () => {
       const saved = JSON.parse(localStorage.getItem('f5_player_profile') || '{}');
@@ -655,15 +679,85 @@
       }
     }
 
-    function scrollToPlayerSection(target) {
-      if (target === 'reservar') {
-        document.getElementById('grilla')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      } else if (target === 'mensualidad') {
-        loadMisMensualidades();
-        document.getElementById('mensualidadSection')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      } else if (target === 'mis-reservas') {
-        openMyBookingsModal();
+    let activePlayerSubTab = 'reservar';
+
+    function renderMisReservasSection() {
+      const box = document.getElementById('misReservasListBox');
+      if (!box) return;
+      const list = JSON.parse(localStorage.getItem('f5_my_bookings') || '[]');
+      if (!list.length) {
+        box.innerHTML = `
+          <div class="rounded-2xl bg-slate-950/60 border border-slate-800 p-5 text-center space-y-2">
+            <p class="text-sm font-bold text-slate-200">Todavía no tenés reservas cargadas</p>
+            <p class="text-xs text-slate-400">Cuando reserves un horario libre, te va a aparecer acá con su seña y comprobante.</p>
+          </div>
+        `;
+        return;
       }
+      box.innerHTML = list.map((bk, i) => `
+        <div class="p-3.5 rounded-2xl bg-slate-950/70 border border-slate-800 flex items-center justify-between gap-2">
+          <div>
+            <p class="font-bold text-sm text-white">${escapeHtml(bk.fecha)} · ${escapeHtml(bk.hora)} hs</p>
+            <p class="text-xs text-slate-400">${canchas.length > 1 ? escapeHtml(bk.canchaNombre) + ' · ' : ''}${formatMoney(bk.precio)}</p>
+          </div>
+          <button type="button" onclick="reopenLocalBooking(${i})" class="px-3 py-1.5 rounded-lg bg-blue-500/20 border border-blue-400/40 text-blue-300 text-xs font-bold hover:bg-blue-500/30">
+            Ver / Seña
+          </button>
+        </div>
+      `).join('');
+    }
+
+    function setPlayerSubScreen(target, withTransition = true) {
+      activePlayerSubTab = target;
+      const grillaEl = document.getElementById('grilla');
+      const misResEl = document.getElementById('misReservasSection');
+      const mensEl = document.getElementById('mensualidadSection');
+      const loaderEl = document.getElementById('playerSectionLoader');
+      const loaderTxt = document.getElementById('playerSectionLoaderText');
+
+      const applyVisibility = () => {
+        if (loaderEl) loaderEl.classList.add('hidden');
+        if (target === 'reservar') {
+          grillaEl?.classList.remove('hidden');
+          misResEl?.classList.add('hidden');
+          mensEl?.classList.add('hidden');
+          loadAvailability();
+        } else if (target === 'mis-reservas') {
+          grillaEl?.classList.add('hidden');
+          misResEl?.classList.remove('hidden');
+          mensEl?.classList.add('hidden');
+          renderMisReservasSection();
+        } else if (target === 'mensualidad') {
+          grillaEl?.classList.add('hidden');
+          misResEl?.classList.add('hidden');
+          mensEl?.classList.remove('hidden');
+          loadMisMensualidades();
+        }
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      };
+
+      if (!withTransition) {
+        applyVisibility();
+        return;
+      }
+
+      grillaEl?.classList.add('hidden');
+      misResEl?.classList.add('hidden');
+      mensEl?.classList.add('hidden');
+      if (loaderTxt) {
+        loaderTxt.textContent = target === 'mis-reservas'
+          ? 'Cargando Mis reservas...'
+          : target === 'mensualidad'
+            ? 'Cargando Mensualidad...'
+            : 'Cargando horarios para reservar...';
+      }
+      if (loaderEl) loaderEl.classList.remove('hidden');
+
+      setTimeout(applyVisibility, 220);
+    }
+
+    function scrollToPlayerSection(target) {
+      setPlayerSubScreen(target, true);
     }
 
     function getUpcomingDatesForDow(dow, count = 8) {
@@ -738,8 +832,8 @@
       );
       box.innerHTML = `
         <div class="rounded-2xl bg-slate-950/60 border border-slate-800 p-4 text-center space-y-2.5">
-          <p class="text-sm font-bold text-slate-200">No tenés mensualidades asignadas</p>
-          <p class="text-xs text-slate-400">Cuando el complejo te asigne un turno fijo semanal desde Administración, te va a aparecer acá automáticamente.</p>
+          <p class="text-sm font-bold text-slate-200">No tenés turnos fijos reservados</p>
+          <p class="text-xs text-slate-400">Cuando contrates turnos fijos, te va a aparecer acá automáticamente.</p>
           <a href="https://wa.me/${digitsOnly(config.whatsapp)}?text=${waMsg}" target="_blank"
             class="inline-block px-4 py-2 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white text-xs font-bold transition">
             Consultar por mensualidad
@@ -1986,20 +2080,29 @@
     }
 
     // ================== PANEL ADMIN / CANCHERO ==================
-    function toggleAdminView() {
+    async function toggleAdminView() {
       isAdminMode = !isAdminMode;
       document.getElementById('adminView').classList.toggle('hidden', !isAdminMode);
       document.getElementById('btnToggleAdmin').textContent = isAdminMode ? 'Ver jugador' : 'Admin';
       if (isAdminMode) {
         document.getElementById('playerView').classList.add('hidden');
         document.getElementById('playerAuthGate').classList.add('hidden');
+        document.getElementById('playerBottomNav')?.classList.add('hidden');
         syncHeaderAndBannerVisibility();
-        renderAdminState();
+        await renderAdminState();
       } else {
-        loadPublicBaseData().then(() => {
-          syncPlayerAuthView(false);
-          loadAvailability();
-        });
+        document.getElementById('playerAuthGate').classList.add('hidden');
+        document.getElementById('playerView').classList.remove('hidden');
+        document.getElementById('playerBottomNav')?.classList.remove('hidden');
+        const grid = document.getElementById('slotsGrid');
+        if (grid) {
+          grid.innerHTML = `<div class="col-span-full py-10 text-center text-sm text-emerald-300 font-semibold animate-pulse">Cargando vista de jugador...</div>`;
+        }
+        syncHeaderAndBannerVisibility();
+        await loadPublicBaseData();
+        syncPlayerAuthView(false);
+        await loadAvailability();
+        setPlayerSubScreen('reservar', false);
       }
     }
 
