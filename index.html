@@ -816,7 +816,7 @@
     async function loadPublicBaseData() {
       const [cfgRes, canRes, tarRes] = await Promise.all([
         sb.from('complejo_config').select('*').eq('id', 1).single(),
-        sb.from('canchas').select('*').eq('activa', true).order('orden', { ascending: true }),
+        sb.from('canchas').select('*').eq('activa', true).eq('nombre', 'Cancha 1').order('orden', { ascending: true }),
         sb.from('tarifas').select('*')
       ]);
 
@@ -833,7 +833,10 @@
       document.getElementById('heroAddress').textContent = config.direccion ? `📍 ${config.direccion}` : '';
 
       if (!selectedCanchaId || !canchas.some(c => c.id === selectedCanchaId)) {
-        selectedCanchaId = canchas[0]?.id || null;
+        selectedCanchaId = canchas[0]?.id || (canchas.length === 0 ? '__default_court__' : null);
+      }
+      if (!canchas.length && selectedCanchaId === '__default_court__') {
+        canchas = [{ id: '__default_court__', nombre: config.nombre || 'Cancha Principal', activa: true }];
       }
       renderCourtTabs();
       renderHeroCarousel();
@@ -1180,7 +1183,11 @@
     function getSlotsForCourtAndDate(canchaId, ymd) {
       const d = parseYMD(ymd);
       const isWeekend = d.getDay() === 0 || d.getDay() === 6;
-      const courtTariffs = tarifas.filter(t => t.cancha_id === canchaId && t.es_fin_de_semana === isWeekend);
+      let courtTariffs = tarifas.filter(t => t.cancha_id === canchaId && t.es_fin_de_semana === isWeekend);
+      if (!courtTariffs.length && tarifas.length) {
+        courtTariffs = tarifas.filter(t => t.es_fin_de_semana === isWeekend);
+        if (!courtTariffs.length) courtTariffs = tarifas;
+      }
       if (!courtTariffs.length) return [];
 
       let minH = 23, maxH = 0;
@@ -3207,7 +3214,7 @@
               <p class="text-xs text-slate-500">Si dejás solo 1 cancha activa, se oculta el selector automáticamente en la vista del jugador.</p>
             </div>
             <div class="space-y-2">
-              ${allCanchas.map(c => `
+              ${allCanchas.filter(c => c.nombre.trim().toLowerCase() === 'cancha 1').map(c => `
                 <div class="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-200 text-sm">
                   <strong>${escapeHtml(c.nombre)}</strong>
                   <button onclick="toggleCancha('${c.id}',${!c.activa})" class="px-3 py-1 rounded-lg text-xs font-bold ${c.activa ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-600'}">${c.activa ? 'Activa' : 'Oculta'}</button>
