@@ -268,7 +268,7 @@
     </div>
 
     <div class="flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5">
-      <span id="appVersionBadge" class="font-mono text-[11px] text-slate-500">Versión v1.9.0</span>
+      <span id="appVersionBadge" class="font-mono text-[11px] text-slate-500">Versión v1.9.1</span>
       <span class="text-slate-700">·</span>
       <button type="button" onclick="checkAndUpdateApp()" class="text-[11px] font-bold text-emerald-400 hover:text-emerald-300 underline">
         🔄 Buscar / Actualizar versión
@@ -377,7 +377,7 @@
     let deferredPrompt = null;
     let pendingProfileFile = null;
     let posState = null;
-    const APP_VERSION = 'v1.9.0';
+    const APP_VERSION = 'v1.9.1';
 
     const isPlayerAuthenticated = () => {
       const saved = JSON.parse(localStorage.getItem('f5_player_profile') || '{}');
@@ -1515,9 +1515,11 @@
         grid.innerHTML = renderGateCard(false);
         return;
       }
+      if (!canchas || !canchas.length) {
+        canchas = [{ id: 'cancha-1-default', nombre: 'Cancha 1', activa: true, orden: 1 }];
+      }
       if (!selectedCanchaId) {
-        grid.innerHTML = `<div class="col-span-full py-8 text-center text-sm text-slate-400 bg-slate-900/80 rounded-2xl border border-slate-800">No hay canchas activas configuradas.</div>`;
-        return;
+        selectedCanchaId = canchas[0].id;
       }
       const slots = getSlotsForCourtAndDate(selectedCanchaId, selectedDate);
       if (!slots.length) {
