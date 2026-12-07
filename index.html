@@ -903,6 +903,7 @@
       if (!authed) {
         document.getElementById('playerAuthGateCard').innerHTML = renderGateCard(showLoginTab);
       } else {
+        renderDateStrip();
         renderHeroCarousel();
         startHeroCarousel();
         loadMisMensualidades();
@@ -933,9 +934,9 @@
 
     function syncHeaderAndBannerVisibility() {
       const myList = JSON.parse(localStorage.getItem('f5_my_bookings') || '[]');
-      const canInstall = (!!deferredPrompt || isIOS()) && !isStandalone();
       const hideBannerPref = !!sessionStorage.getItem('hideInstallBanner');
       const authed = isPlayerAuthenticated();
+      const canInstall = (!!deferredPrompt || isIOS() || authed) && !isStandalone();
       const isStaff = adminRole === 'admin' || adminRole === 'canchero';
 
       document.getElementById('btnMyBookings').classList.add('hidden');
@@ -957,6 +958,31 @@
     function dismissInstallBanner() {
       sessionStorage.setItem('hideInstallBanner', '1');
       syncHeaderAndBannerVisibility();
+    }
+
+    function openInstallPromptModal() {
+      if (isStandalone()) return;
+      openModal(`
+        <div class="space-y-4 text-center">
+          <div class="flex justify-end">
+            <button type="button" onclick="closeModal()" class="text-2xl text-slate-400 hover:text-slate-700 leading-none">&times;</button>
+          </div>
+          <img src="./preview.jpg" onerror="this.src='./icon.svg'" class="w-20 h-20 mx-auto rounded-2xl object-cover shadow-md border border-slate-200 -mt-3" />
+          <div>
+            <span class="text-[10px] font-extrabold uppercase tracking-widest px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800">Acceso rápido</span>
+            <h3 class="text-xl font-extrabold text-slate-900 mt-1.5">Descargá La Cancha de la Usina</h3>
+            <p class="text-xs sm:text-sm text-slate-600 mt-1">Agregala a tu inicio para ver turnos libres, tus mensualidades y reservar en segundos.</p>
+          </div>
+          <div class="space-y-2 pt-1">
+            <button type="button" onclick="closeModal(); triggerInstall()" class="w-full py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-sm shadow-lg shadow-emerald-600/25">
+              ⬇ Descargar / Instalar app
+            </button>
+            <button type="button" onclick="closeModal()" class="w-full py-2 text-xs font-semibold text-slate-500 hover:text-slate-800">
+              Seguir en el navegador
+            </button>
+          </div>
+        </div>
+      `);
     }
 
     async function triggerInstall() {
@@ -1053,10 +1079,26 @@
         `);
       } else {
         openModal(`
-          <div class="text-center space-y-3">
-            <h3 class="text-lg font-bold">Instalar como App</h3>
-            <p class="text-sm text-slate-600">Abrí el menú del navegador (⋮ arriba a la derecha) y tocá <strong>"Instalar aplicación"</strong> o <strong>"Agregar a la pantalla principal"</strong>.</p>
-            <button onclick="closeModal()" class="w-full py-2.5 rounded-xl bg-slate-900 text-white font-semibold text-sm">Cerrar</button>
+          <div class="space-y-4">
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex items-center gap-3">
+                <img src="./preview.jpg" onerror="this.src='./icon.svg'" class="w-12 h-12 rounded-2xl object-cover shadow shrink-0" />
+                <div>
+                  <h3 class="text-lg font-extrabold text-slate-900 leading-tight">Instalar La Cancha de la Usina</h3>
+                  <p class="text-xs text-slate-500 mt-0.5">Acceso rápido desde tu pantalla de inicio</p>
+                </div>
+              </div>
+              <button onclick="closeModal()" class="text-slate-400 hover:text-slate-700 text-2xl leading-none">&times;</button>
+            </div>
+            <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-2 text-xs sm:text-sm text-slate-700">
+              <p class="font-bold text-slate-900">Para dejarla como app en tu celular:</p>
+              <ol class="list-decimal pl-4 space-y-1.5">
+                <li>Tocá el menú del navegador (<strong>⋮</strong> arriba a la derecha o los 3 puntos).</li>
+                <li>Elegí <strong>"Instalar aplicación"</strong> o <strong>"Agregar a la pantalla principal"</strong>.</li>
+                <li>Confirmá tocando <strong>Instalar</strong> o <strong>Agregar</strong>.</li>
+              </ol>
+            </div>
+            <button onclick="closeModal()" class="w-full py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm">Entendido</button>
           </div>
         `);
       }
@@ -1355,6 +1397,12 @@
         toast(`¡Listo, ${nombre}! Ya podés ver los turnos`);
         syncPlayerAuthView(false);
         await loadAvailability();
+        if (!isStandalone() && !sessionStorage.getItem('shownPostRegInstallPrompt')) {
+          sessionStorage.setItem('shownPostRegInstallPrompt', '1');
+          setTimeout(() => {
+            if (!isAdminMode && isPlayerAuthenticated()) openInstallPromptModal();
+          }, 500);
+        }
       } catch (err) {
         toast(err.message || 'No se pudo completar el registro', 'err');
         btn.disabled = false;
