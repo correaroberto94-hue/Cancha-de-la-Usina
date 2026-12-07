@@ -173,11 +173,14 @@
 
 
 
-      <!-- SECCIÓN: MENSUALIDADES (VINCULADA A ADMIN -> TURNOS FIJOS) -->
-      <div id="mensualidadSection" class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 sm:p-5 space-y-3">
+    </section>
+
+    <!-- SECCIÓN: MENSUALIDADES (VINCULADA A ADMIN -> TURNOS FIJOS) -->
+    <section id="mensualidadSection" class="hidden px-4 pt-6 space-y-4">
+      <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 sm:p-5 space-y-3">
         <div class="flex items-center justify-between gap-2">
           <div class="flex items-center gap-2">
-            <h3 class="text-sm font-extrabold text-white">Mis mensualidades</h3>
+            <h3 class="text-base font-extrabold text-white">Mis mensualidades</h3>
             <span id="mensualidadCountBadge" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-400/30">0</span>
           </div>
         </div>
@@ -189,17 +192,17 @@
   </main>
 
   <!-- BARRA INFERIOR FIJA: MIS RESERVAS · RESERVAR · MENSUALIDAD -->
-  <nav id="playerBottomNav" class="hidden fixed bottom-0 inset-x-0 z-40 bg-[#0a1328]/95 backdrop-blur border-t border-slate-800">
-    <div class="max-w-md mx-auto grid grid-cols-3 items-center px-2 py-1.5 text-center">
-      <button type="button" onclick="scrollToPlayerSection('mis-reservas')" class="flex flex-col items-center justify-center py-1 rounded-xl text-slate-300 hover:text-white transition">
+  <nav id="playerBottomNav" class="hidden fixed bottom-0 inset-x-0 z-40 bg-[#081022]/95 backdrop-blur border-t border-slate-800">
+    <div class="max-w-md mx-auto grid grid-cols-3 gap-1.5 items-center px-2.5 py-2 text-center">
+      <button id="navBtn-mis-reservas" type="button" onclick="scrollToPlayerSection('mis-reservas')" class="flex flex-col items-center justify-center py-1.5 px-2 rounded-2xl border border-transparent text-slate-400 hover:text-white transition-all duration-200">
         <span class="text-base leading-none">📋</span>
         <span class="text-[11px] font-bold mt-1">Mis reservas</span>
       </button>
-      <button type="button" onclick="scrollToPlayerSection('reservar')" class="flex flex-col items-center justify-center py-1 rounded-xl text-emerald-400 hover:text-emerald-300 transition">
+      <button id="navBtn-reservar" type="button" onclick="scrollToPlayerSection('reservar')" class="flex flex-col items-center justify-center py-1.5 px-2 rounded-2xl bg-emerald-500/20 border border-emerald-400/70 text-emerald-300 shadow-lg shadow-emerald-500/20 -translate-y-0.5 transition-all duration-200">
         <span class="text-base leading-none">⚽</span>
         <span class="text-[11px] font-extrabold mt-1">Reservar</span>
       </button>
-      <button type="button" onclick="scrollToPlayerSection('mensualidad')" class="flex flex-col items-center justify-center py-1 rounded-xl text-indigo-300 hover:text-indigo-200 transition">
+      <button id="navBtn-mensualidad" type="button" onclick="scrollToPlayerSection('mensualidad')" class="flex flex-col items-center justify-center py-1.5 px-2 rounded-2xl border border-transparent text-slate-400 hover:text-white transition-all duration-200">
         <span class="text-base leading-none">🔁</span>
         <span class="text-[11px] font-bold mt-1">Mensualidad</span>
       </button>
@@ -276,7 +279,7 @@
     </div>
 
     <div class="flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5">
-      <span id="appVersionBadge" class="font-mono text-[11px] text-slate-500">Versión v1.9.3</span>
+      <span id="appVersionBadge" class="font-mono text-[11px] text-slate-500">Versión v1.9.5</span>
       <span class="text-slate-700">·</span>
       <button type="button" onclick="checkAndUpdateApp()" class="text-[11px] font-bold text-emerald-400 hover:text-emerald-300 underline">
         🔄 Buscar / Actualizar versión
@@ -385,7 +388,7 @@
     let deferredPrompt = null;
     let pendingProfileFile = null;
     let posState = null;
-    const APP_VERSION = 'v1.9.3';
+    const APP_VERSION = 'v1.9.5';
 
     const isPlayerAuthenticated = () => {
       const saved = JSON.parse(localStorage.getItem('f5_player_profile') || '{}');
@@ -472,8 +475,9 @@
               <p class="mt-0.5">Para reservar turnos en <strong>${escapeHtml(complejo)}</strong> es necesario completar el registro con nombre real, WhatsApp, selfie de identificación y PIN de 4 dígitos (o cuenta vinculada).</p>
             </div>
             <div>
-              <p class="font-bold text-slate-900">2. Señas y confirmación de turnos</p>
-              <p class="mt-0.5">Al pre-reservar un horario, se solicita una seña orientativa del <strong>${senaPct}%</strong> dentro de los <strong>${espera} minutos</strong> indicados y adjuntar el comprobante correspondiente para sostener la reserva. En caso de no asistir, el monto abonado no se devuelve.</p>
+              <p class="font-bold text-slate-900">2. Señas, cancelaciones y confirmación de turnos</p>
+              <p class="mt-0.5">Al pre-reservar un horario, se solicita una seña orientativa del <strong>${senaPct}%</strong> dentro de los <strong>${espera} minutos</strong> indicados y adjuntar el comprobante correspondiente para sostener la reserva.</p>
+              <p class="mt-1"><strong>Política de cancelación:</strong> El jugador puede cancelar su turno desde la app únicamente hasta <strong>4 horas antes</strong> del inicio del partido. En caso de haber abonado la seña (o no asistir), <strong>el monto de la seña no se devuelve</strong>.</p>
             </div>
             <div>
               <p class="font-bold text-slate-900">3. Puntualidad, suspensiones y mensualidades</p>
@@ -665,6 +669,68 @@
 
     let activePlayerSubTab = 'reservar';
 
+    function getMatchDateTime(fechaYmd, horaStr) {
+      const [y, m, d] = String(fechaYmd).split('-').map(Number);
+      const [hh, mm] = String(horaStr || '00:00').slice(0, 5).split(':').map(Number);
+      const dt = new Date(y, m - 1, d, hh, mm || 0, 0, 0);
+      // Si el turno es a las 00:00 de la madrugada posterior a la jornada, sigue correspondiendo al día seleccionado
+      return dt;
+    }
+
+    function canPlayerCancelBooking(bk) {
+      if (!bk || bk.cancelado) return { ok: false, reason: 'Turno ya cancelado' };
+      const matchDt = getMatchDateTime(bk.fecha, bk.hora);
+      const diffMs = matchDt.getTime() - Date.now();
+      const fourHoursMs = 4 * 60 * 60 * 1000;
+      if (diffMs >= fourHoursMs) return { ok: true };
+      if (diffMs <= 0) return { ok: false, reason: 'El horario del partido ya pasó' };
+      return { ok: false, reason: 'Solo se puede cancelar hasta 4 hs antes del partido' };
+    }
+
+    async function cancelPlayerBooking(idx) {
+      const list = JSON.parse(localStorage.getItem('f5_my_bookings') || '[]');
+      const bk = list[idx];
+      if (!bk) return;
+      const check = canPlayerCancelBooking(bk);
+      if (!check.ok) {
+        toast(check.reason, 'err');
+        return;
+      }
+      const senaMsg = bk.comprobanteSubido
+        ? '\n\n⚠️ RECORDATORIO: Como ya abonaste la seña, el monto de la seña NO se devuelve.'
+        : '\n\n⚠️ Si ya realizaste la transferencia de la seña, recordá que la seña NO se devuelve.';
+      if (!confirm(`¿Seguro que querés cancelar tu turno del ${bk.fecha} a las ${bk.hora} hs?${senaMsg}`)) return;
+
+      try {
+        let canceledRemote = false;
+        if (bk.id && sb) {
+          try {
+            const { data: rpcOk, error: rpcErr } = await sb.rpc('cancelar_reserva_publica', {
+              p_reserva_id: bk.id,
+              p_telefono: bk.telefono || ''
+            });
+            if (!rpcErr && rpcOk !== false) canceledRemote = true;
+          } catch (_) {}
+
+          if (!canceledRemote) {
+            const { error: updErr } = await sb.from('reservas')
+              .update({ estado: 'cancelado', expira_en: null })
+              .eq('id', bk.id);
+            if (!updErr) canceledRemote = true;
+          }
+        }
+
+        list.splice(idx, 1);
+        localStorage.setItem('f5_my_bookings', JSON.stringify(list));
+        syncHeaderAndBannerVisibility();
+        renderMisReservasSection();
+        await loadAvailability();
+        toast(canceledRemote ? 'Turno cancelado. Recordá que la seña abonada no se devuelve.' : 'Turno eliminado de tus reservas');
+      } catch (err) {
+        toast(err.message || 'No se pudo cancelar el turno', 'err');
+      }
+    }
+
     function renderMisReservasSection() {
       const box = document.getElementById('misReservasListBox');
       if (!box) return;
@@ -678,21 +744,58 @@
         `;
         return;
       }
-      box.innerHTML = list.map((bk, i) => `
-        <div class="p-3.5 rounded-2xl bg-slate-950/70 border border-slate-800 flex items-center justify-between gap-2">
-          <div>
-            <p class="font-bold text-sm text-white">${escapeHtml(bk.fecha)} · ${escapeHtml(bk.hora)} hs</p>
-            <p class="text-xs text-slate-400">${canchas.length > 1 ? escapeHtml(bk.canchaNombre) + ' · ' : ''}${formatMoney(bk.precio)}</p>
+      box.innerHTML = list.map((bk, i) => {
+        const cancelCheck = canPlayerCancelBooking(bk);
+        return `
+          <div class="p-3.5 rounded-2xl bg-slate-950/70 border border-slate-800 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <p class="font-bold text-sm text-white">${escapeHtml(bk.fecha)} · ${escapeHtml(bk.hora)} hs</p>
+                <p class="text-xs text-slate-400">${canchas.length > 1 ? escapeHtml(bk.canchaNombre) + ' · ' : ''}${formatMoney(bk.precio)}</p>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" onclick="reopenLocalBooking(${i})" class="px-3 py-1.5 rounded-lg bg-blue-500/20 border border-blue-400/40 text-blue-300 text-xs font-bold hover:bg-blue-500/30">
+                  Ver / Seña
+                </button>
+                ${cancelCheck.ok ? `
+                  <button type="button" onclick="cancelPlayerBooking(${i})" class="px-3 py-1.5 rounded-lg bg-rose-500/20 border border-rose-400/40 text-rose-300 text-xs font-bold hover:bg-rose-500/30">
+                    Cancelar
+                  </button>
+                ` : `
+                  <span title="${escapeHtml(cancelCheck.reason)}" class="px-2.5 py-1.5 rounded-lg bg-slate-800/80 text-slate-500 text-[11px] font-semibold cursor-not-allowed">
+                    No cancelable
+                  </span>
+                `}
+              </div>
+            </div>
+            <p class="text-[11px] text-slate-400">
+              ${cancelCheck.ok
+                ? 'Podés cancelar hasta 4 hs antes del partido (si pagaste seña, no se devuelve).'
+                : escapeHtml(cancelCheck.reason) + '.'}
+            </p>
           </div>
-          <button type="button" onclick="reopenLocalBooking(${i})" class="px-3 py-1.5 rounded-lg bg-blue-500/20 border border-blue-400/40 text-blue-300 text-xs font-bold hover:bg-blue-500/30">
-            Ver / Seña
-          </button>
-        </div>
-      `).join('');
+        `;
+      }).join('');
+    }
+
+    function updatePlayerNavHighlight(target) {
+      ['mis-reservas', 'reservar', 'mensualidad'].forEach(tab => {
+        const btn = document.getElementById('navBtn-' + tab);
+        if (!btn) return;
+        const labelSpan = btn.querySelector('span:last-child');
+        if (tab === target) {
+          btn.className = 'flex flex-col items-center justify-center py-1.5 px-2 rounded-2xl bg-emerald-500/20 border border-emerald-400/70 text-emerald-300 shadow-lg shadow-emerald-500/20 -translate-y-0.5 transition-all duration-200';
+          if (labelSpan) labelSpan.className = 'text-[11px] font-extrabold mt-1';
+        } else {
+          btn.className = 'flex flex-col items-center justify-center py-1.5 px-2 rounded-2xl border border-transparent text-slate-400 hover:text-white transition-all duration-200';
+          if (labelSpan) labelSpan.className = 'text-[11px] font-bold mt-1';
+        }
+      });
     }
 
     function setPlayerSubScreen(target, withTransition = true) {
       activePlayerSubTab = target;
+      updatePlayerNavHighlight(target);
       const grillaEl = document.getElementById('grilla');
       const misResEl = document.getElementById('misReservasSection');
       const mensEl = document.getElementById('mensualidadSection');
@@ -997,7 +1100,7 @@
         renderDateStrip();
         renderHeroCarousel();
         startHeroCarousel();
-        loadMisMensualidades();
+        setPlayerSubScreen(activePlayerSubTab || 'reservar', false);
       }
       syncPlayerAvatarHeader();
       syncHeaderAndBannerVisibility();
@@ -1891,7 +1994,8 @@
           fotoUrl = await uploadToBucket(pendingProfileFile, 'perfiles');
         }
 
-        const { data: reservaId, error } = await sb.rpc('crear_reserva_publica', {
+        let reservaId = null;
+        const { data: rpcId, error } = await sb.rpc('crear_reserva_publica', {
           p_cancha_id: canchaId,
           p_fecha: selectedDate,
           p_hora: `${hora}:00`,
@@ -1902,7 +2006,34 @@
 
         if (error) {
           if (error.code === '23505') throw new Error('Alguien acaba de tomar este horario un segundo antes. Elegí otro turno.');
-          throw error;
+          if (/tarifa/i.test(error.message || '')) {
+            // Respaldo cuando el turno cruza medianoche (ej. 00:00) o hay hueco entre franjas horarias
+            const { data: cli, error: cliErr } = await sb.from('clientes')
+              .upsert({ telefono, nombre, foto_url: fotoUrl }, { onConflict: 'telefono' })
+              .select('id')
+              .single();
+            if (cliErr) throw cliErr;
+            const holdMins = Number(config.minutos_hold_sena || 15);
+            const expiraIso = new Date(Date.now() + holdMins * 60000).toISOString();
+            const { data: insRes, error: insErr } = await sb.from('reservas').insert({
+              cancha_id: canchaId,
+              cliente_id: cli.id,
+              fecha: selectedDate,
+              hora: `${hora}:00`,
+              precio_total: precio,
+              estado: 'pendiente_sena',
+              expira_en: expiraIso
+            }).select('id').single();
+            if (insErr) {
+              if (insErr.code === '23505') throw new Error('Alguien acaba de tomar este horario un segundo antes. Elegí otro turno.');
+              throw insErr;
+            }
+            reservaId = insRes.id;
+          } else {
+            throw error;
+          }
+        } else {
+          reservaId = rpcId;
         }
 
         if (!useSaved && pin) {
