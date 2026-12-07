@@ -2370,16 +2370,19 @@
       await loadProductosCantina();
       const senaSugerida = Math.round(precioTotal * (config.porcentaje_sena || 30) / 100);
       const isPendiente = estadoReserva === 'pendiente_sena';
+      const restanteCancha = Math.max(0, Number(saldoSugerido || 0));
 
       posState = {
         reservaId: reservaId || null,
         clienteId: clienteId || null,
         saldoFavorCli: Number(saldoFavorCli || 0),
-        incluirCancha: !!reservaId && saldoSugerido > 0,
-        conceptoCancha: isPendiente ? 'sena' : 'saldo_cancha',
-        montoCancha: isPendiente ? Math.min(senaSugerida, saldoSugerido) : saldoSugerido,
-        saldoSugerido,
+        incluirCancha: !!reservaId && restanteCancha > 0,
+        conceptoCancha: 'saldo_cancha',
+        montoCancha: restanteCancha,
+        saldoSugerido: restanteCancha,
         senaSugerida,
+        precioTotal: Number(precioTotal || 0),
+        isPendiente,
         metodo: 'efectivo',
         cart: {},
         comprobanteFile: null,
@@ -2405,20 +2408,22 @@
         <div class="space-y-4">
           ${st.reservaId ? `
             <div class="rounded-2xl border ${st.incluirCancha ? 'border-blue-300 bg-blue-50/50' : 'border-slate-200 bg-slate-50'} p-3.5 space-y-2.5">
-              <label class="flex items-center justify-between cursor-pointer">
-                <span class="text-sm font-bold text-slate-900">Incluir cobro de cancha</span>
-                <input type="checkbox" ${st.incluirCancha ? 'checked' : ''} onchange="posToggleCancha(this.checked)" class="w-5 h-5 accent-blue-600" />
-              </label>
-              ${st.incluirCancha ? `
-                <div class="grid grid-cols-2 gap-2">
-                  <button type="button" onclick="posSetConcepto('saldo_cancha')" class="py-1.5 rounded-xl text-xs font-bold border ${st.conceptoCancha === 'saldo_cancha' ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-600 border-slate-200'}">Saldo cancha</button>
-                  <button type="button" onclick="posSetConcepto('sena')" class="py-1.5 rounded-xl text-xs font-bold border ${st.conceptoCancha === 'sena' ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-600 border-slate-200'}">Seña</button>
-                </div>
+              <div class="flex items-center justify-between gap-2">
                 <div>
-                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">Monto cancha ($)</label>
+                  <p class="text-[11px] font-bold uppercase tracking-wider text-blue-700">Restante de la cancha</p>
+                  <p class="text-lg font-extrabold text-slate-900">${formatMoney(st.saldoSugerido)}</p>
+                </div>
+                <label class="flex items-center gap-2 cursor-pointer bg-white px-3 py-2 rounded-xl border border-slate-200">
+                  <input type="checkbox" ${st.incluirCancha ? 'checked' : ''} onchange="posToggleCancha(this.checked)" class="w-4 h-4 accent-blue-600" />
+                  <span class="text-xs font-bold text-slate-900">Cobrar cancha</span>
+                </label>
+              </div>
+              ${st.incluirCancha ? `
+                <div>
+                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">Monto a cobrar de cancha ($)</label>
                   <input id="posMontoCancha" type="number" step="100" value="${st.montoCancha}" oninput="posState.montoCancha = Number(this.value || 0); updatePosFooter()" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm font-bold" />
                 </div>
-              ` : `<p class="text-[11px] text-slate-500">Destildado: se cobrará solo la cantina por separado.</p>`}
+              ` : `<p class="text-[11px] text-slate-500">Sin cobrar cancha: solo se cobrarán las bebidas/alquiler que sumes abajo.</p>`}
             </div>
           ` : ''}
 
@@ -2481,15 +2486,15 @@
             </div>
           ` : ''}
 
-          <div class="bg-slate-900 text-white rounded-2xl p-3.5 flex items-center justify-between">
-            <div class="text-xs text-slate-300">
-              ${montoCancha > 0 ? `<p>Cancha: <strong class="text-white">${formatMoney(montoCancha)}</strong></p>` : ''}
-              ${totalCantina > 0 ? `<p>Cantina: <strong class="text-emerald-300">${formatMoney(totalCantina)}</strong></p>` : ''}
-              ${grandTotal === 0 ? `<p>Seleccioná ítems o cancha</p>` : ''}
+          <div class="bg-slate-900 text-white rounded-2xl p-3.5 flex items-center justify-between gap-3">
+            <div class="text-xs text-slate-300 space-y-0.5">
+              <p>Restante cancha: <strong class="text-white">${formatMoney(montoCancha)}</strong></p>
+              <p>Bebidas / alquiler: <strong class="text-emerald-300">${formatMoney(totalCantina)}</strong></p>
+              ${grandTotal === 0 ? `<p class="text-[11px] text-slate-400">Marcá cancha o sumá bebidas</p>` : ''}
             </div>
-            <div class="text-right">
-              <p class="text-[10px] uppercase tracking-wider text-slate-400">Total a cobrar</p>
-              <p id="posGrandTotal" class="text-xl font-extrabold">${formatMoney(grandTotal)}</p>
+            <div class="text-right shrink-0">
+              <p class="text-[10px] uppercase tracking-wider text-slate-400">Total a cobrarle</p>
+              <p id="posGrandTotal" class="text-xl font-extrabold text-emerald-300">${formatMoney(grandTotal)}</p>
             </div>
           </div>
 
