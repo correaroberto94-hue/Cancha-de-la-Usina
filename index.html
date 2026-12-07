@@ -171,23 +171,7 @@
         <div id="slotsGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3"></div>
       </div>
 
-      <!-- ACCESOS RÁPIDOS: MIS RESERVAS Y MI PERFIL -->
-      <div class="grid grid-cols-2 gap-3 pt-1">
-        <button type="button" onclick="setPlayerSubScreen('mis-reservas', true)" class="bg-slate-900/90 hover:bg-slate-800/90 border border-slate-800 rounded-2xl p-4 text-left transition flex flex-col justify-between gap-2">
-          <span class="text-2xl">📅</span>
-          <div>
-            <p class="font-extrabold text-sm text-white">Mis reservas</p>
-            <p id="cardMyBookingsCount" class="text-xs text-slate-400 mt-0.5">Ver turnos cargados</p>
-          </div>
-        </button>
-        <button type="button" onclick="openPlayerAccountModal()" class="bg-slate-900/90 hover:bg-slate-800/90 border border-slate-800 rounded-2xl p-4 text-left transition flex flex-col justify-between gap-2">
-          <span class="text-2xl">🪪</span>
-          <div>
-            <p class="font-extrabold text-sm text-white">Mi perfil</p>
-            <p class="text-xs text-emerald-400 font-semibold mt-0.5">Estado: Activo</p>
-          </div>
-        </button>
-      </div>
+
 
       <!-- SECCIÓN: MENSUALIDADES (VINCULADA A ADMIN -> TURNOS FIJOS) -->
       <div id="mensualidadSection" class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 sm:p-5 space-y-3">
@@ -292,7 +276,7 @@
     </div>
 
     <div class="flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5">
-      <span id="appVersionBadge" class="font-mono text-[11px] text-slate-500">Versión v1.9.2</span>
+      <span id="appVersionBadge" class="font-mono text-[11px] text-slate-500">Versión v1.9.3</span>
       <span class="text-slate-700">·</span>
       <button type="button" onclick="checkAndUpdateApp()" class="text-[11px] font-bold text-emerald-400 hover:text-emerald-300 underline">
         🔄 Buscar / Actualizar versión
@@ -401,7 +385,7 @@
     let deferredPrompt = null;
     let pendingProfileFile = null;
     let posState = null;
-    const APP_VERSION = 'v1.9.2';
+    const APP_VERSION = 'v1.9.3';
 
     const isPlayerAuthenticated = () => {
       const saved = JSON.parse(localStorage.getItem('f5_player_profile') || '{}');
@@ -779,7 +763,7 @@
 
       const saved = JSON.parse(localStorage.getItem('f5_player_profile') || '{}');
       const tel = cleanPhone(saved.telefono || '');
-      if (!tel) {
+      if (!tel || !sb) {
         if (badge) badge.textContent = '0';
         renderEmptyMensualidad(box);
         return;
@@ -827,16 +811,17 @@
     function renderEmptyMensualidad(box) {
       const saved = JSON.parse(localStorage.getItem('f5_player_profile') || '{}');
       const nombre = saved.nombre ? `Soy ${saved.nombre}. ` : '';
+      const waNum = digitsOnly(config.whatsapp || '');
       const waMsg = encodeURIComponent(
-        `Hola! ${nombre}Me interesa consultar por una *Mensualidad (turno fijo semanal)* en ${config.nombre || 'La Cancha de la Usina'}.`
+        `Hola! ${nombre}Me interesa consultar por *turnos fijos / mensualidad* en ${config.nombre || 'La Cancha de la Usina'}.`
       );
+      const waHref = waNum ? `https://wa.me/${waNum}?text=${waMsg}` : `https://wa.me/?text=${waMsg}`;
       box.innerHTML = `
-        <div class="rounded-2xl bg-slate-950/60 border border-slate-800 p-4 text-center space-y-2.5">
-          <p class="text-sm font-bold text-slate-200">No tenés turnos fijos reservados</p>
-          <p class="text-xs text-slate-400">Cuando contrates turnos fijos, te va a aparecer acá automáticamente.</p>
-          <a href="https://wa.me/${digitsOnly(config.whatsapp)}?text=${waMsg}" target="_blank"
-            class="inline-block px-4 py-2 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white text-xs font-bold transition">
-            Consultar por mensualidad
+        <div class="rounded-2xl bg-slate-950/70 border border-slate-800 p-5 text-center space-y-3">
+          <p class="text-sm font-bold text-slate-100">Aún no tenés contratado turnos fijos, ponete en contacto con administración.</p>
+          <a href="${waHref}" target="_blank" rel="noopener"
+            class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold shadow-lg shadow-emerald-500/20 transition">
+            💬 Enviar WhatsApp a administración
           </a>
         </div>
       `;
