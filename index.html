@@ -6,15 +6,17 @@
   <title>La Cancha de la Usina · Fútbol 5</title>
   <meta name="description" content="⚽ Reservá tu turno de Fútbol 5 al instante. Mirá los horarios disponibles de 13 a 01 hs y confirmá tu partido desde el celular." />
   <meta property="og:type" content="website" />
-  <meta property="og:url" content="https://lacanchadelausina.netlify.app/" />
+  <meta property="og:url" content="https://canchadelausina.vercel.app/" />
   <meta property="og:title" content="La Cancha de la Usina · Reservas Online ⚽" />
   <meta property="og:description" content="Mirá los horarios libres al instante y reservá tu cancha de Fútbol 5 en segundos desde tu celular." />
-  <meta property="og:image" content="https://lacanchadelausina.netlify.app/preview.jpg" />
+  <meta property="og:image" content="https://canchadelausina.vercel.app/preview.jpg" />
   <meta name="theme-color" content="#060d1f" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="La Cancha de la Usina" />
+  <meta name="msapplication-TileColor" content="#060d1f" />
+  <meta name="msapplication-TileImage" content="./preview.jpg" />
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/svg+xml" href="./icon.svg" />
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
@@ -141,7 +143,6 @@
       <div>
         <div class="flex items-center justify-between mb-2.5">
           <h3 id="stepSlotsLabel" class="text-xs font-bold uppercase tracking-wider text-slate-400">2. Tocá un horario libre</h3>
-          <button onclick="loadAvailability()" class="text-xs font-semibold text-emerald-400 hover:underline">↻ Actualizar</button>
         </div>
         <div id="slotsGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3"></div>
       </div>
@@ -171,7 +172,6 @@
             <h3 class="text-sm font-extrabold text-white">Mis mensualidades</h3>
             <span id="mensualidadCountBadge" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-400/30">0</span>
           </div>
-          <button type="button" onclick="loadMisMensualidades()" class="text-xs font-semibold text-emerald-400 hover:underline">↻ Actualizar</button>
         </div>
         <div id="mensualidadListBox" class="space-y-3">
           <p class="text-xs text-slate-400">Consultando tus turnos fijos...</p>
@@ -634,14 +634,16 @@
         localStorage.setItem('f5_player_profile', JSON.stringify(saved));
 
         if (saved.telefono) {
-          await sb.rpc('registrar_cliente_publico', {
-            p_nombre: saved.nombre || 'Jugador',
-            p_telefono: saved.telefono,
-            p_pin: '0000',
-            p_foto_url: fotoUrl,
-            p_email: saved.email || null
-          }).catch(() => {});
-          await sb.from('clientes').update({ foto_url: fotoUrl }).eq('telefono', saved.telefono).catch(() => {});
+          try {
+            await sb.rpc('actualizar_cliente_foto', {
+              p_telefono: saved.telefono,
+              p_foto_url: fotoUrl
+            });
+          } catch (_) {
+            try {
+              await sb.from('clientes').update({ foto_url: fotoUrl }).eq('telefono', saved.telefono);
+            } catch (_2) {}
+          }
         }
 
         syncPlayerAvatarHeader();
@@ -823,8 +825,10 @@
       canchas = canRes.data || [];
       tarifas = tarRes.data || [];
 
-      document.title = `${config.nombre || 'Complejo F5'} · Reservas`;
-      document.getElementById('headerNombre').textContent = config.nombre || 'Complejo Fútbol 5';
+      const brandName = config.nombre || 'La Cancha de la Usina';
+      document.title = `${brandName} · Reservas`;
+      document.getElementById('headerNombre').textContent = brandName;
+      document.querySelectorAll('meta[name="apple-mobile-web-app-title"]').forEach(m => m.setAttribute('content', brandName));
       document.getElementById('heroBadge').textContent = config.nombre || 'Fútbol 5';
       document.getElementById('heroAddress').textContent = config.direccion ? `📍 ${config.direccion}` : '';
 
@@ -996,7 +1000,7 @@
                     <span class="relative flex items-center justify-center w-6 h-6 rounded-full bg-emerald-500/25 ring-2 ring-emerald-400 text-emerald-300 shrink-0">
                       <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" d="M4 7h16M4 12h16M4 17h10"/></svg>
                     </span>
-                    <span class="text-[11px] text-slate-300 truncate font-medium">lacanchadelausina.netlify.app</span>
+                    <span class="text-[11px] text-slate-300 truncate font-medium">canchadelausina.vercel.app</span>
                     <svg class="w-3.5 h-3.5 text-slate-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
                   </div>
                   <div class="w-7 h-7 rounded-full bg-slate-800/90 flex items-center justify-center text-slate-400 shrink-0">
