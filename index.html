@@ -816,13 +816,20 @@
     async function loadPublicBaseData() {
       const [cfgRes, canRes, tarRes] = await Promise.all([
         sb.from('complejo_config').select('*').eq('id', 1).single(),
-        sb.from('canchas').select('*').eq('activa', true).eq('nombre', 'Cancha 1').order('orden', { ascending: true }),
+        sb.from('canchas').select('*').eq('activa', true).order('orden', { ascending: true }),
         sb.from('tarifas').select('*')
       ]);
 
       if (cfgRes.error) { toast('Error conectando con Supabase: ' + cfgRes.error.message, 'err'); return; }
       config = cfgRes.data || {};
-      canchas = canRes.data || [];
+      const rawCanchas = canRes.data || [];
+      canchas = rawCanchas.filter(c => c.nombre && c.nombre.trim().toLowerCase() === 'cancha 1');
+      if (!canchas.length && rawCanchas.length) {
+        canchas = [rawCanchas[0]];
+      }
+      if (!canchas.length) {
+        canchas = [{ id: 'cancha-1-default', nombre: 'Cancha 1', activa: true, orden: 1 }];
+      }
       tarifas = tarRes.data || [];
 
       const brandName = config.nombre || 'La Cancha de la Usina';
@@ -1188,7 +1195,15 @@
         courtTariffs = tarifas.filter(t => t.es_fin_de_semana === isWeekend);
         if (!courtTariffs.length) courtTariffs = tarifas;
       }
-      if (!courtTariffs.length) return [];
+      if (!courtTariffs.length) {
+        courtTariffs = [{
+          cancha_id: canchaId,
+          es_fin_de_semana: isWeekend,
+          hora_inicio: '13:00:00',
+          hora_fin: '00:59:00',
+          precio: isWeekend ? 30000 : 25000
+        }];
+      }
 
       let minH = 23, maxH = 0;
       courtTariffs.forEach(t => {
