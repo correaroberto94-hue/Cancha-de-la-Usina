@@ -89,6 +89,17 @@
         </button>
       </div>
 
+      <!-- AVISO RÁPIDO PARA DESHACER LA ÚLTIMA VENTA (3 MINUTOS) -->
+      <div id="undoLastSaleBar" class="hidden rounded-2xl bg-amber-500/15 border-2 border-amber-400/60 p-3.5 flex flex-wrap items-center justify-between gap-3">
+        <div class="min-w-0">
+          <p class="text-xs font-extrabold uppercase tracking-wider text-amber-300">¿Te equivocaste al cargar?</p>
+          <p id="undoLastSaleText" class="text-sm sm:text-base font-extrabold text-white truncate">Última venta</p>
+        </div>
+        <button type="button" onclick="undoLastSale()" class="btn-tap px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-sm font-extrabold shadow shrink-0">
+          ↩ Deshacer última venta
+        </button>
+      </div>
+
       <!-- GRILLA TÁCTIL GIGANTE (SIN FILTROS DE CATEGORÍA) -->
       <div id="posGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-3"></div>
     </section>
@@ -305,6 +316,8 @@
     let offlineQueue = [];
     let cart = {};
     let paymentMethod = 'efectivo';
+    let lastSaleRecord = null;
+    let lastSaleTimer = null;
     let currentTab = 'vender';
     let resumenRange = 'hoy';
     let chartBebidasInstance = null;
@@ -823,7 +836,20 @@
       btn.textContent = 'Guardando...';
 
       try {
+        const prevTopId = ventas[0]?.id || null;
         await recordSaleItems(items, paymentMethod, mixEf, mixTr);
+        const addedRows = [];
+        for (const v of ventas) {
+          if (v.id === prevTopId) break;
+          addedRows.push(v);
+        }
+        const summary = items.map(i => `${i.cantidad}× ${i.nombre}`).join(', ');
+        showUndoLastSaleBar({
+          rows: addedRows,
+          summary,
+          total: totalMoney,
+          expiresAt: Date.now() + 3 * 60 * 1000
+        });
         cart = {};
         toast(`✓ ¡Listo! Venta guardada: ${formatMoney(totalMoney)}`);
         renderAll();
@@ -1178,6 +1204,60 @@
           </div>
         `;
       }).join('');
+    }
+
+    function showUndoLastSaleBar(rec) {
+      lastSaleRecord = rec;
+      const bar = document.getElementById('undoLastSaleBar');
+      const txt = document.getElementById('undoLastSaleText');
+      if (txt) txt.textContent = `${rec.summary} · ${formatMoney(rec.total)}`;
+      if (bar) bar.classList.remove('hidden');
+      clearTimeout(lastSaleTimer);
+      lastSaleTimer = setTimeout(() => hideUndoLastSaleBar(), 3 * 60 * 1000);
+    }
+
+    function hideUndoLastSaleBar() {
+      lastSaleRecord = null;
+      clearTimeout(lastSaleTimer);
+      const bar = document.getElementById('undoLastSaleBar');
+      if (bar) bar.classList.add('hidden');
+    }
+
+    async function undoLastSale() {
+      if (!lastSaleRecord || !lastSaleRecord.rows?.length) {
+        hideUndoLastSaleBar();
+        return;
+      }
+      if (Date.now() > lastSaleRecord.expiresAt) {
+        hideUndoLastSaleBar();
+        toast('Ya pasó el tiempo para deshacer esta venta', 'warn');
+        return;
+      }
+      if (!confirm(`¿Deshacer la última venta (${lastSaleRecord.summary} · ${formatMoney(lastSaleRecord.total)})? Las bebidas vuelven al stock.`)) return;
+
+      const rowsToUndo = lastSaleRecord.rows;
+      try {
+        for (const v of rowsToUndo) {
+          if (useSupabase && navigator.onLine && v.id && !String(v.id).startsWith('v-')) {
+            await sb.from('cantina_ventas').delete().eq('id', v.id);
+          }
+          const prod = productos.find(p => p.id === v.producto_id);
+          if (prod && Number(v.cantidad) > 0) {
+            prod.stock = Number(prod.stock) + Number(v.cantidad);
+            if (useSupabase && navigator.onLine) {
+              await sb.from('cantina_productos').update({ stock: prod.stock }).eq('id', prod.id);
+            }
+          }
+          ventas = ventas.filter(x => x.id !== v.id);
+          anulaciones.unshift({ ...v, motivo: 'Deshecho por el canchero', anulado_en: new Date().toISOString() });
+        }
+        persistLocal();
+        hideUndoLastSaleBar();
+        toast('↩ Última venta deshecha y stock devuelto');
+        renderAll();
+      } catch (err) {
+        toast(err.message || 'No se pudo deshacer la venta', 'err');
+      }
     }
 
     async function undoSale(saleId) {
