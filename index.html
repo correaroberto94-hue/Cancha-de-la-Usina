@@ -63,15 +63,10 @@
         </div>
       </div>
 
-      <!-- BOTONES DE CIERRE DE CAJA SIEMPRE VISIBLES -->
-      <div class="grid grid-cols-2 gap-2">
-        <button type="button" onclick="openShiftCloseBeveragesModal()" class="btn-tap py-2.5 px-3 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border-2 border-emerald-400/60 text-emerald-200 text-sm font-extrabold text-center leading-tight">
-          🍺 Cierre de caja bebidas
-        </button>
-        <button type="button" onclick="openShiftCloseMatchesModal()" class="btn-tap py-2.5 px-3 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border-2 border-sky-400/60 text-sky-200 text-sm font-extrabold text-center leading-tight">
-          ⚽ Cierre de caja partidos
-        </button>
-      </div>
+      <!-- CIERRE DE CAJA UNIFICADO (BEBIDAS + PARTIDOS EN 1 SOLA PANTALLA) -->
+      <button type="button" onclick="openUnifiedCloseModal()" class="btn-tap w-full py-3 px-4 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border-2 border-emerald-400/70 text-emerald-200 text-base font-extrabold text-center leading-tight">
+        🧾 Cierre de caja (Bebidas + Partidos)
+      </button>
     </div>
   </header>
 
@@ -119,11 +114,8 @@
       </div>
 
       <div class="flex flex-wrap gap-2">
-        <button type="button" onclick="openShiftCloseBeveragesModal()" class="flex-1 sm:flex-none px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold">
-          🍺 Cierre de caja bebidas
-        </button>
-        <button type="button" onclick="openShiftCloseMatchesModal()" class="flex-1 sm:flex-none px-4 py-2.5 rounded-xl bg-sky-400 hover:bg-sky-300 text-slate-950 text-xs font-extrabold">
-          ⚽ Cierre de caja partidos
+        <button type="button" onclick="openUnifiedCloseModal()" class="flex-1 sm:flex-none px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold">
+          🧾 Cierre de caja unificado
         </button>
         <button type="button" onclick="exportSalesCSV()" class="flex-1 sm:flex-none px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-bold">
           📥 Exportar Excel (CSV)
@@ -861,7 +853,7 @@
       }
     }
 
-    // ================== CIERRE DE CAJA BEBIDAS ==================
+    // ================== CIERRE DE CAJA UNIFICADO (BEBIDAS + PARTIDOS) ==================
     function filterSalesByRange(forceRange = null) {
       const r = forceRange || resumenRange;
       const now = new Date();
@@ -875,173 +867,134 @@
       return ventas.filter(v => new Date(v.created_at) >= start);
     }
 
-    function openShiftCloseBeveragesModal() {
+    function openUnifiedCloseModal() {
       const todaySales = filterSalesByRange('hoy');
-      const efecEsperado = todaySales.filter(v => v.metodo === 'efectivo').reduce((s, v) => s + Number(v.total || 0), 0);
-      const transfTotal = todaySales.filter(v => v.metodo === 'transferencia').reduce((s, v) => s + Number(v.total || 0), 0);
-      const unidades = todaySales.reduce((s, v) => s + Number(v.cantidad || 0), 0);
+      const bebEfec = todaySales.filter(v => v.metodo === 'efectivo').reduce((s, v) => s + Number(v.total || 0), 0);
+      const bebTransf = todaySales.filter(v => v.metodo === 'transferencia').reduce((s, v) => s + Number(v.total || 0), 0);
+      const bebUnidades = todaySales.reduce((s, v) => s + Number(v.cantidad || 0), 0);
       const savedFloat = Number(localStorage.getItem('cantina_cambio_inicial') || 0);
+      const lastMatch = cierresPartidos[0] || { efectivo: 0, transferencia: 0 };
 
       openModal(`
         <div class="space-y-4">
           <div class="flex items-center justify-between">
             <div>
               <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-400">Hoy</span>
-              <h3 class="text-xl font-extrabold text-white">🍺 Cierre de caja bebidas</h3>
+              <h3 class="text-xl font-extrabold text-white">🧾 Cierre de caja</h3>
             </div>
             <button onclick="closeModal()" class="text-3xl text-slate-400 leading-none">&times;</button>
           </div>
 
-          <div class="grid grid-cols-2 gap-2.5">
-            <div class="bg-slate-950 border border-slate-800 rounded-2xl p-3.5">
-              <p class="text-xs font-bold text-slate-400">Efectivo</p>
-              <p class="text-xl font-extrabold text-emerald-400">${formatMoney(efecEsperado)}</p>
+          <form onsubmit="submitUnifiedClose(event, ${bebEfec}, ${bebTransf}, ${bebUnidades})" class="space-y-3.5">
+            <!-- BLOQUE 1: BEBIDAS -->
+            <div class="rounded-2xl bg-slate-950/90 border border-emerald-500/40 p-3.5 space-y-2.5">
+              <div class="flex items-center justify-between">
+                <p class="text-sm font-extrabold text-emerald-300">🍺 Bebidas (automático)</p>
+                <span class="text-xs font-bold text-slate-400">${bebUnidades} u.</span>
+              </div>
+              <div class="grid grid-cols-2 gap-2 text-xs">
+                <div class="bg-slate-900 rounded-xl p-2.5">
+                  <span class="text-slate-400 block">Efectivo</span>
+                  <strong class="text-base text-emerald-400">${formatMoney(bebEfec)}</strong>
+                </div>
+                <div class="bg-slate-900 rounded-xl p-2.5">
+                  <span class="text-slate-400 block">Transferencia</span>
+                  <strong class="text-base text-sky-300">${formatMoney(bebTransf)}</strong>
+                </div>
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label class="block text-xs font-bold text-slate-300 mb-1">Cambio inicial ($)</label>
+                  <input id="ucFloat" type="number" min="0" inputmode="numeric" value="${savedFloat}" oninput="recalcUnifiedClose(${bebEfec})" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white font-extrabold" />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-300 mb-1">Efectivo contado ($)</label>
+                  <input id="ucReal" type="number" min="0" inputmode="numeric" placeholder="Contado" oninput="recalcUnifiedClose(${bebEfec})" class="w-full px-3 py-2 rounded-xl bg-slate-900 border-2 border-emerald-500/60 text-white font-extrabold" />
+                </div>
+              </div>
+              <p id="ucDiffText" class="text-xs font-bold text-slate-300">Esperado en caja: ${formatMoney(savedFloat + bebEfec)}</p>
             </div>
-            <div class="bg-slate-950 border border-slate-800 rounded-2xl p-3.5">
-              <p class="text-xs font-bold text-slate-400">Transferencia</p>
-              <p class="text-xl font-extrabold text-sky-300">${formatMoney(transfTotal)}</p>
-            </div>
-          </div>
 
-          <div class="space-y-3">
-            <div>
-              <label class="block text-sm font-bold text-slate-200 mb-1">Cambio inicial en caja ($)</label>
-              <input id="arqFloat" type="number" min="0" inputmode="numeric" value="${savedFloat}" oninput="calcShiftDiff(${efecEsperado})" class="w-full px-4 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white font-extrabold" />
+            <!-- BLOQUE 2: PARTIDOS -->
+            <div class="rounded-2xl bg-slate-950/90 border border-sky-500/40 p-3.5 space-y-2.5">
+              <p class="text-sm font-extrabold text-sky-300">⚽ Partidos (carga el canchero)</p>
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label class="block text-xs font-bold text-emerald-300 mb-1">Efectivo ($)</label>
+                  <input id="ucMatchEf" type="number" min="0" inputmode="numeric" value="${Number(lastMatch.efectivo || 0)}" oninput="recalcUnifiedClose(${bebEfec})" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white font-extrabold" />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-sky-300 mb-1">Transferencia ($)</label>
+                  <input id="ucMatchTr" type="number" min="0" inputmode="numeric" value="${Number(lastMatch.transferencia || 0)}" oninput="recalcUnifiedClose(${bebEfec})" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white font-extrabold" />
+                </div>
+              </div>
             </div>
-            <div>
-              <label class="block text-sm font-bold text-slate-200 mb-1">Efectivo real contado ($)</label>
-              <input id="arqReal" type="number" min="0" inputmode="numeric" placeholder="Anotá lo que contaste" oninput="calcShiftDiff(${efecEsperado})" class="w-full px-4 py-3 rounded-xl bg-slate-950 border-2 border-emerald-500/60 text-white font-extrabold" />
-            </div>
-            <div id="arqDiffBox" class="rounded-xl bg-slate-950 border border-slate-800 p-3.5 text-sm text-slate-200">
-              Total esperado en caja: <strong class="text-white">${formatMoney(savedFloat + efecEsperado)}</strong>
-            </div>
-          </div>
 
-          <button type="button" onclick="sendBeveragesCloseWhatsApp(${efecEsperado}, ${transfTotal}, ${unidades})"
-            class="btn-tap w-full py-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-base shadow-lg shadow-emerald-500/20">
-            💬 Enviar cierre por WhatsApp
-          </button>
-        </div>
-      `);
-    }
-
-    function calcShiftDiff(efecVentas) {
-      const fl = Number(document.getElementById('arqFloat').value || 0);
-      localStorage.setItem('cantina_cambio_inicial', String(fl));
-      const esperado = fl + efecVentas;
-      const realRaw = document.getElementById('arqReal').value;
-      const box = document.getElementById('arqDiffBox');
-      if (realRaw === '') {
-        box.className = 'rounded-xl bg-slate-950 border border-slate-800 p-3.5 text-sm text-slate-200';
-        box.innerHTML = `Total esperado en caja: <strong class="text-white">${formatMoney(esperado)}</strong>`;
-        return;
-      }
-      const real = Number(realRaw);
-      const diff = real - esperado;
-      if (diff === 0) {
-        box.className = 'rounded-xl bg-emerald-500/15 border border-emerald-400/50 p-3.5 text-sm text-emerald-200 font-bold';
-        box.innerHTML = `✅ Caja perfecta: ${formatMoney(real)}`;
-      } else if (diff > 0) {
-        box.className = 'rounded-xl bg-sky-500/15 border border-sky-400/50 p-3.5 text-sm text-sky-200 font-bold';
-        box.innerHTML = `➕ Sobran ${formatMoney(diff)}`;
-      } else {
-        box.className = 'rounded-xl bg-rose-500/15 border border-rose-400/50 p-3.5 text-sm text-rose-200 font-bold';
-        box.innerHTML = `⚠️ Faltan ${formatMoney(Math.abs(diff))}`;
-      }
-    }
-
-    function sendBeveragesCloseWhatsApp(efecVentas, transfTotal, unidades) {
-      const fl = Number(document.getElementById('arqFloat').value || 0);
-      const esperado = fl + efecVentas;
-      const realRaw = document.getElementById('arqReal').value;
-      const realTxt = realRaw !== '' ? formatMoney(Number(realRaw)) : 'Sin contar';
-      const diffTxt = realRaw !== '' ? formatMoney(Number(realRaw) - esperado) : '-';
-      const fecha = new Date().toLocaleDateString('es-AR');
-
-      const msg = encodeURIComponent(
-        `🍺 *CIERRE DE CAJA BEBIDAS - ${fecha}*\n` +
-        `📍 La Cancha de la Usina\n\n` +
-        `• Bebidas vendidas: *${unidades} u.*\n` +
-        `• Efectivo: *${formatMoney(efecVentas)}*\n` +
-        `• Transferencia: *${formatMoney(transfTotal)}*\n` +
-        `• Total vendido: *${formatMoney(efecVentas + transfTotal)}*\n\n` +
-        `• Cambio inicial: ${formatMoney(fl)}\n` +
-        `• Efectivo esperado: ${formatMoney(esperado)}\n` +
-        `• Efectivo contado: ${realTxt}\n` +
-        `• Diferencia: ${diffTxt}`
-      );
-      window.open(`https://wa.me/?text=${msg}`, '_blank');
-    }
-
-    // ================== CIERRE DE CAJA PARTIDOS (SOLO EFECTIVO Y TRANSFERENCIA) ==================
-    function openShiftCloseMatchesModal() {
-      openModal(`
-        <div class="space-y-4">
-          <div class="flex items-center justify-between">
-            <div>
-              <span class="text-xs font-extrabold uppercase tracking-wider text-sky-400">Hoy</span>
-              <h3 class="text-xl font-extrabold text-white">⚽ Cierre de caja partidos</h3>
+            <!-- TOTAL GENERAL -->
+            <div class="rounded-2xl bg-emerald-500/15 border border-emerald-400/50 p-3.5 flex items-center justify-between">
+              <span class="text-sm font-extrabold text-white">Total del día (Bebidas + Partidos):</span>
+              <span id="ucGrandTotal" class="text-2xl font-extrabold text-emerald-300">${formatMoney(bebEfec + bebTransf + Number(lastMatch.efectivo || 0) + Number(lastMatch.transferencia || 0))}</span>
             </div>
-            <button onclick="closeModal()" class="text-3xl text-slate-400 leading-none">&times;</button>
-          </div>
-          <p class="text-sm text-slate-300">Cargá solamente lo que hiciste de partidos en efectivo y por transferencia.</p>
 
-          <form onsubmit="submitMatchClose(event)" class="space-y-3.5">
-            <div>
-              <label class="block text-sm font-extrabold text-emerald-300 mb-1">💵 Efectivo ($)</label>
-              <input id="mcEfectivo" type="number" min="0" inputmode="numeric" value="0" oninput="updateMatchCloseTotal()"
-                class="w-full px-4 py-3 rounded-xl bg-slate-950 border-2 border-emerald-500/60 text-white font-extrabold" />
-            </div>
-            <div>
-              <label class="block text-sm font-extrabold text-sky-300 mb-1">📲 Transferencia ($)</label>
-              <input id="mcTransf" type="number" min="0" inputmode="numeric" value="0" oninput="updateMatchCloseTotal()"
-                class="w-full px-4 py-3 rounded-xl bg-slate-950 border-2 border-sky-500/60 text-white font-extrabold" />
-            </div>
-            <div class="bg-slate-950 border border-slate-700 rounded-2xl p-4 flex items-center justify-between">
-              <span class="text-sm font-bold text-slate-300">Total partidos:</span>
-              <span id="mcTotalPreview" class="text-2xl font-extrabold text-white">$0</span>
-            </div>
-            <button type="submit" class="btn-tap w-full py-4 rounded-xl bg-sky-400 hover:bg-sky-300 text-slate-950 font-extrabold text-base shadow-lg">
-              ✓ Guardar y enviar por WhatsApp
+            <button type="submit" class="btn-tap w-full py-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-base shadow-lg">
+              ✓ Guardar cierre de caja
             </button>
           </form>
         </div>
       `);
     }
 
-    function updateMatchCloseTotal() {
-      const ef = Number(document.getElementById('mcEfectivo').value || 0);
-      const tr = Number(document.getElementById('mcTransf').value || 0);
-      document.getElementById('mcTotalPreview').textContent = formatMoney(ef + tr);
+    function recalcUnifiedClose(bebEfec) {
+      const fl = Number(document.getElementById('ucFloat').value || 0);
+      localStorage.setItem('cantina_cambio_inicial', String(fl));
+      const realRaw = document.getElementById('ucReal').value;
+      const esperado = fl + bebEfec;
+      const diffEl = document.getElementById('ucDiffText');
+      if (realRaw === '') {
+        diffEl.className = 'text-xs font-bold text-slate-300';
+        diffEl.textContent = `Esperado en caja: ${formatMoney(esperado)}`;
+      } else {
+        const diff = Number(realRaw) - esperado;
+        diffEl.className = `text-xs font-extrabold ${diff === 0 ? 'text-emerald-300' : diff > 0 ? 'text-sky-300' : 'text-rose-300'}`;
+        diffEl.textContent = diff === 0 ? `✅ Caja perfecta (${formatMoney(Number(realRaw))})` : diff > 0 ? `➕ Sobran ${formatMoney(diff)}` : `⚠️ Faltan ${formatMoney(Math.abs(diff))}`;
+      }
+
+      const mEf = Number(document.getElementById('ucMatchEf').value || 0);
+      const mTr = Number(document.getElementById('ucMatchTr').value || 0);
+      const bebTransf = filterSalesByRange('hoy').filter(v => v.metodo === 'transferencia').reduce((s, v) => s + Number(v.total || 0), 0);
+      document.getElementById('ucGrandTotal').textContent = formatMoney(bebEfec + bebTransf + mEf + mTr);
     }
 
-    function submitMatchClose(e) {
+    function submitUnifiedClose(e, bebEfec, bebTransf, bebUnidades) {
       e.preventDefault();
-      const ef = Number(document.getElementById('mcEfectivo').value || 0);
-      const tr = Number(document.getElementById('mcTransf').value || 0);
-      const total = ef + tr;
-      const fecha = new Date().toLocaleDateString('es-AR');
+      const fl = Number(document.getElementById('ucFloat').value || 0);
+      const realRaw = document.getElementById('ucReal').value;
+      const esperado = fl + bebEfec;
+      const realContado = realRaw !== '' ? Number(realRaw) : null;
+
+      const mEf = Number(document.getElementById('ucMatchEf').value || 0);
+      const mTr = Number(document.getElementById('ucMatchTr').value || 0);
+      const mTotal = mEf + mTr;
+      const grandTotal = bebEfec + bebTransf + mTotal;
 
       cierresPartidos.unshift({
         id: 'mp-' + Date.now(),
-        efectivo: ef,
-        transferencia: tr,
-        total,
+        efectivo: mEf,
+        transferencia: mTr,
+        total: mTotal,
+        bebidas_unidades: bebUnidades,
+        bebidas_efectivo: bebEfec,
+        bebidas_transferencia: bebTransf,
+        cambio_inicial: fl,
+        efectivo_esperado: esperado,
+        efectivo_contado: realContado,
+        total_general: grandTotal,
         created_at: new Date().toISOString()
       });
       persistLocal();
       closeModal();
       renderResumen();
-      toast(`✓ Cierre de partidos guardado: ${formatMoney(total)}`);
-
-      const msg = encodeURIComponent(
-        `⚽ *CIERRE DE CAJA PARTIDOS - ${fecha}*\n` +
-        `📍 La Cancha de la Usina\n\n` +
-        `💵 Efectivo: *${formatMoney(ef)}*\n` +
-        `📲 Transferencia: *${formatMoney(tr)}*\n` +
-        `💰 Total partidos: *${formatMoney(total)}*`
-      );
-      window.open(`https://wa.me/?text=${msg}`, '_blank');
+      toast(`✓ Cierre guardado · Total: ${formatMoney(grandTotal)}`);
     }
 
     // ================== PANTALLA 2: RESUMEN Y GRÁFICOS (SOLO DUEÑO) ==================
