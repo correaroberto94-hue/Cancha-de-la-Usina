@@ -1514,8 +1514,7 @@
         `Inversion estimada: ${formatMoney(totalEst)}`
       ];
 
-      const blob = new Blob([lines.join('
-')], { type: 'text/plain;charset=utf-8;' });
+      const blob = new Blob([lines.join('\n')], { type: 'text/plain;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
@@ -1537,9 +1536,8 @@
         x.costo,
         x.costoEst
       ]);
-      const csv = [header.join(','), ...rows.map(r => r.join(','))].join('
-');
-      const blob = new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8;' });
+      const csv = [header.join(','), ...rows.map(r => r.join(','))].join('\n');
+      const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
