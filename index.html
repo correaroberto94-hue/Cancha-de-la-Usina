@@ -16,6 +16,7 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
   <script src="./config.js"></script>
   <style>
     body {
@@ -1362,50 +1363,313 @@
       renderAll();
     }
 
+    function getSupplierOrderDraft() {
+      const saved = JSON.parse(localStorage.getItem('cantina_pedido_proveedor_draft') || 'null');
+      const baseItems = productos.map(p => {
+        const ideal = Number(p.stock_ideal || 24);
+        const autoPedir = Math.max(0, ideal - Number(p.stock));
+        const override = saved && Object.prototype.hasOwnProperty.call(saved, p.id) ? saved[p.id] : null;
+        const pedir = override !== null ? Math.max(0, Number(override)) : autoPedir;
+        return {
+          id: p.id,
+          nombre: p.nombre,
+          stock: Number(p.stock || 0),
+          ideal,
+          costo: Number(p.costo || 0),
+          pedir,
+          costoEst: pedir * Number(p.costo || 0)
+        };
+      });
+      return baseItems;
+    }
+
     function openSupplierOrderModal() {
-      const suggestions = productos
-        .map(p => {
-          const ideal = Number(p.stock_ideal || 24);
-          const pedir = Math.max(0, ideal - Number(p.stock));
-          return { ...p, pedir, costoEst: pedir * Number(p.costo || 0) };
-        })
-        .filter(x => x.pedir > 0);
-      const totalEst = suggestions.reduce((s, x) => s + x.costoEst, 0);
-      const waMsg = encodeURIComponent(
-        `Hola! Te paso el pedido de reposición para *La Cancha de la Usina*:\n\n` +
-        suggestions.map(x => `• ${x.pedir} u. de *${x.nombre}*`).join('\n')
-      );
+      const items = getSupplierOrderDraft();
+      const totalEst = items.reduce((s, x) => s + x.costoEst, 0);
+      const customNote = localStorage.getItem('cantina_pedido_proveedor_nota') || '';
+
       openModal(`
         <div class="space-y-4">
           <div class="flex items-center justify-between">
-            <h3 class="text-lg font-extrabold text-white">Pedido al proveedor</h3>
+            <div>
+              <h3 class="text-lg font-extrabold text-white">Pedido al proveedor</h3>
+              <p class="text-xs text-slate-400">Editá cantidades como plantilla y descargá el listado.</p>
+            </div>
             <button onclick="closeModal()" class="text-3xl text-slate-400 leading-none">&times;</button>
           </div>
-          ${!suggestions.length ? `<p class="text-sm text-emerald-300 text-center py-6 font-bold">✅ Todo el stock está completo.</p>` : `
-            <div class="space-y-2 max-h-64 overflow-y-auto">
-              ${suggestions.map(x => `
-                <div class="flex items-center justify-between p-3 rounded-xl bg-slate-950 border border-slate-800 text-xs">
-                  <div>
-                    <p class="font-bold text-white">${escapeHtml(x.nombre)}</p>
-                    <p class="text-slate-400">Tenés ${x.stock} · Ideal ${x.stock_ideal || 24}</p>
-                  </div>
-                  <div class="text-right">
-                    <p class="font-extrabold text-indigo-300 text-sm">Pedir ${x.pedir}</p>
-                    <p class="text-slate-500">Est. ${formatMoney(x.costoEst)}</p>
-                  </div>
+
+          <div class="space-y-2 max-h-64 overflow-y-auto pr-1">
+            ${items.map(x => `
+              <div class="flex items-center justify-between gap-3 p-3 rounded-xl bg-slate-950 border border-slate-800 text-xs">
+                <div class="min-w-0">
+                  <p class="font-bold text-white truncate">${escapeHtml(x.nombre)}</p>
+                  <p class="text-slate-400">Tenés ${x.stock} · Ideal ${x.ideal} · Est. <span id="supEst_${x.id}">${formatMoney(x.costoEst)}</span></p>
                 </div>
-              `).join('')}
-            </div>
-            <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 flex justify-between text-xs">
-              <span class="text-slate-400">Inversión estimada:</span>
-              <strong class="text-emerald-400 text-sm">${formatMoney(totalEst)}</strong>
-            </div>
-            <a href="https://wa.me/?text=${waMsg}" target="_blank" class="block w-full text-center py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-sm">
-              💬 Enviar pedido por WhatsApp
-            </a>
-          `}
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <label class="text-[11px] font-bold text-slate-400">Pedir</label>
+                  <input id="supQty_${x.id}" type="number" min="0" inputmode="numeric" value="${x.pedir}"
+                    data-costo="${x.costo}"
+                    oninput="updateSupplierOrderTotals()"
+                    class="w-20 px-2 py-1.5 rounded-lg bg-slate-900 border border-indigo-400/50 text-white font-extrabold text-center" />
+                </div>
+              </div>
+            `).join('')}
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-300 mb-1">Nota de plantilla (opcional)</label>
+            <input id="supNote" type="text" value="${escapeHtml(customNote)}" placeholder="Ej. Entrega jueves por la mañana"
+              oninput="localStorage.setItem('cantina_pedido_proveedor_nota', this.value)"
+              class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs font-semibold" />
+          </div>
+
+          <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 flex justify-between items-center text-xs">
+            <span class="text-slate-400">Inversión estimada:</span>
+            <strong id="supTotalEst" class="text-emerald-400 text-sm">${formatMoney(totalEst)}</strong>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" onclick="saveSupplierTemplate()" class="py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-600 font-extrabold text-xs">
+              💾 Guardar plantilla
+            </button>
+            <button type="button" onclick="resetSupplierTemplate()" class="py-3 rounded-xl bg-slate-950 hover:bg-slate-900 text-slate-300 border border-slate-800 font-bold text-xs">
+              ↺ Recalcular stock
+            </button>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2">
+            <button type="button" onclick="exportSupplierOrderPDF()" class="py-3.5 rounded-xl bg-rose-500 hover:bg-rose-400 text-white font-extrabold text-xs sm:text-sm">
+              📕 Descargar PDF
+            </button>
+            <button type="button" onclick="exportSupplierOrderTXT()" class="py-3.5 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-slate-950 font-extrabold text-xs sm:text-sm">
+              📄 TXT
+            </button>
+            <button type="button" onclick="exportSupplierOrderCSV()" class="py-3.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs sm:text-sm">
+              📊 CSV
+            </button>
+          </div>
         </div>
       `);
+    }
+
+    function collectSupplierOrderInputs() {
+      return productos.map(p => {
+        const input = document.getElementById('supQty_' + p.id);
+        const pedir = input ? Math.max(0, Number(input.value || 0)) : 0;
+        const costo = Number(p.costo || 0);
+        return {
+          id: p.id,
+          nombre: p.nombre,
+          stock: Number(p.stock || 0),
+          ideal: Number(p.stock_ideal || 24),
+          costo,
+          pedir,
+          costoEst: pedir * costo
+        };
+      });
+    }
+
+    function updateSupplierOrderTotals() {
+      const items = collectSupplierOrderInputs();
+      let total = 0;
+      items.forEach(x => {
+        total += x.costoEst;
+        const estEl = document.getElementById('supEst_' + x.id);
+        if (estEl) estEl.textContent = formatMoney(x.costoEst);
+      });
+      const totEl = document.getElementById('supTotalEst');
+      if (totEl) totEl.textContent = formatMoney(total);
+    }
+
+    function saveSupplierTemplate() {
+      const items = collectSupplierOrderInputs();
+      const draft = {};
+      items.forEach(x => { draft[x.id] = x.pedir; });
+      localStorage.setItem('cantina_pedido_proveedor_draft', JSON.stringify(draft));
+      const note = document.getElementById('supNote')?.value || '';
+      localStorage.setItem('cantina_pedido_proveedor_nota', note);
+      toast('✓ Plantilla de pedido guardada');
+    }
+
+    function resetSupplierTemplate() {
+      localStorage.removeItem('cantina_pedido_proveedor_draft');
+      openSupplierOrderModal();
+      toast('Cantidades recalculadas según stock ideal');
+    }
+
+    function exportSupplierOrderTXT() {
+      saveSupplierTemplate();
+      const items = collectSupplierOrderInputs().filter(x => x.pedir > 0);
+      const fecha = new Date().toLocaleDateString('es-AR');
+      const note = (document.getElementById('supNote')?.value || '').trim();
+      const totalEst = items.reduce((s, x) => s + x.costoEst, 0);
+
+      const lines = [
+        `PEDIDO AL PROVEEDOR - LA CANCHA DE LA USINA`,
+        `Fecha: ${fecha}`,
+        ...(note ? [`Nota: ${note}`] : []),
+        ``,
+        ...items.map(x => `- ${x.pedir} u. | ${x.nombre} (Stock: ${x.stock} / Ideal: ${x.ideal} · Est. ${formatMoney(x.costoEst)})`),
+        ``,
+        `Inversion estimada: ${formatMoney(totalEst)}`
+      ];
+
+      const blob = new Blob([lines.join('
+')], { type: 'text/plain;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `pedido_proveedor_${new Date().toISOString().slice(0, 10)}.txt`;
+      a.click();
+      URL.revokeObjectURL(url);
+      toast('Listado TXT descargado');
+    }
+
+    function exportSupplierOrderCSV() {
+      saveSupplierTemplate();
+      const items = collectSupplierOrderInputs().filter(x => x.pedir > 0);
+      const header = ['Producto', 'Stock Actual', 'Stock Ideal', 'Pedir', 'Costo Unitario', 'Costo Estimado'];
+      const rows = items.map(x => [
+        `"${String(x.nombre).replace(/"/g, '""')}"`,
+        x.stock,
+        x.ideal,
+        x.pedir,
+        x.costo,
+        x.costoEst
+      ]);
+      const csv = [header.join(','), ...rows.map(r => r.join(','))].join('
+');
+      const blob = new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `pedido_proveedor_${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      toast('Listado CSV descargado');
+    }
+
+    function exportSupplierOrderPDF() {
+      saveSupplierTemplate();
+      const items = collectSupplierOrderInputs().filter(x => x.pedir > 0);
+      if (!items.length) {
+        toast('No hay bebidas con cantidad mayor a 0 para exportar', 'warn');
+        return;
+      }
+
+      const fecha = new Date().toLocaleDateString('es-AR');
+      const note = (document.getElementById('supNote')?.value || '').trim();
+      const totalEst = items.reduce((s, x) => s + x.costoEst, 0);
+      const totalUnits = items.reduce((s, x) => s + x.pedir, 0);
+      const fileName = `pedido_proveedor_${new Date().toISOString().slice(0, 10)}.pdf`;
+
+      const jsPDFCtor = window.jspdf && window.jspdf.jsPDF;
+      if (!jsPDFCtor) {
+        toast('No se cargó el generador PDF; revisá la conexión', 'err');
+        return;
+      }
+
+      const doc = new jsPDFCtor({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+      const pageW = doc.internal.pageSize.getWidth();
+      const margin = 14;
+      let y = 16;
+
+      // Encabezado
+      doc.setFillColor(6, 13, 31);
+      doc.rect(margin, y, pageW - margin * 2, 22, 'F');
+      doc.setTextColor(255, 255, 255);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(15);
+      doc.text('PEDIDO AL PROVEEDOR', margin + 5, y + 9);
+      doc.setFontSize(10);
+      doc.setTextColor(110, 231, 183);
+      doc.text('La Cancha de la Usina · Plantilla de Cantina', margin + 5, y + 16);
+
+      doc.setTextColor(203, 213, 225);
+      doc.setFontSize(9.5);
+      doc.text(`Fecha: ${fecha}`, pageW - margin - 5, y + 13, { align: 'right' });
+
+      y += 29;
+
+      if (note) {
+        doc.setFillColor(241, 245, 249);
+        doc.roundedRect(margin, y, pageW - margin * 2, 10, 2, 2, 'F');
+        doc.setTextColor(30, 41, 59);
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(9.5);
+        doc.text(`Nota: ${note}`, margin + 4, y + 6.5);
+        y += 15;
+      }
+
+      // Cabecera tabla
+      doc.setFillColor(15, 23, 42);
+      doc.rect(margin, y, pageW - margin * 2, 8.5, 'F');
+      doc.setTextColor(255, 255, 255);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(9);
+      doc.text('Bebida', margin + 3, y + 5.7);
+      doc.text('Stock', margin + 96, y + 5.7, { align: 'right' });
+      doc.text('Ideal', margin + 113, y + 5.7, { align: 'right' });
+      doc.text('Pedir', margin + 133, y + 5.7, { align: 'right' });
+      doc.text('Est.', pageW - margin - 3, y + 5.7, { align: 'right' });
+      y += 8.5;
+
+      // Filas
+      doc.setFontSize(9.5);
+      items.forEach((x, idx) => {
+        if (y > 265) {
+          doc.addPage();
+          y = 18;
+        }
+        if (idx % 2 === 0) {
+          doc.setFillColor(248, 250, 252);
+          doc.rect(margin, y, pageW - margin * 2, 8, 'F');
+        }
+        doc.setDrawColor(226, 232, 240);
+        doc.line(margin, y + 8, pageW - margin, y + 8);
+
+        doc.setTextColor(15, 23, 42);
+        doc.setFont('helvetica', 'bold');
+        doc.text(String(x.nombre).slice(0, 44), margin + 3, y + 5.4);
+
+        doc.setFont('helvetica', 'normal');
+        doc.setTextColor(71, 85, 105);
+        doc.text(String(x.stock), margin + 96, y + 5.4, { align: 'right' });
+        doc.text(String(x.ideal), margin + 113, y + 5.4, { align: 'right' });
+
+        doc.setFont('helvetica', 'bold');
+        doc.setTextColor(49, 46, 129);
+        doc.text(`${x.pedir} u.`, margin + 133, y + 5.4, { align: 'right' });
+
+        doc.setTextColor(15, 23, 42);
+        doc.text(formatMoney(x.costoEst), pageW - margin - 3, y + 5.4, { align: 'right' });
+        y += 8;
+      });
+
+      // Resumen total
+      y += 5;
+      doc.setFillColor(236, 253, 245);
+      doc.setDrawColor(16, 185, 129);
+      doc.roundedRect(margin, y, pageW - margin * 2, 13, 2, 2, 'FD');
+      doc.setTextColor(6, 95, 70);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(10.5);
+      doc.text(`Total unidades: ${totalUnits} u.`, margin + 5, y + 8.3);
+      doc.text(`Inversión estimada: ${formatMoney(totalEst)}`, pageW - margin - 5, y + 8.3, { align: 'right' });
+
+      // Firma recepción
+      y += 28;
+      doc.setDrawColor(148, 163, 184);
+      doc.line(margin, y, margin + 72, y);
+      doc.line(pageW - margin - 72, y, pageW - margin, y);
+      doc.setTextColor(100, 116, 139);
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(8.5);
+      doc.text('Firma / Aclaración proveedor', margin, y + 5);
+      doc.text('Recibido · La Cancha de la Usina', pageW - margin - 72, y + 5);
+
+      doc.save(fileName);
+      toast('PDF descargado');
     }
 
     function openFridgeAuditModal() {
