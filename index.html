@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Cantina Pro · La Cancha de la Usina</title>
-  <meta name="description" content="Punto de venta rápido, cuentas abiertas, arqueo de caja y control inteligente de stock de bebidas." />
+  <title>Cantina · La Cancha de la Usina</title>
+  <meta name="description" content="Control fácil y rápido de bebidas y cierre de caja para La Cancha de la Usina." />
   <meta name="theme-color" content="#060d1f" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -31,90 +31,74 @@
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
     .btn-tap { transition: transform 0.08s ease; }
     .btn-tap:active { transform: scale(0.95); }
+    input[type="number"] { font-size: 1.25rem !important; }
   </style>
 </head>
-<body class="text-slate-100 min-h-screen pb-40">
+<body class="text-slate-100 min-h-screen pb-44">
 
   <!-- TOAST -->
-  <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-[100] hidden px-4 py-3 rounded-2xl shadow-xl text-sm font-bold max-w-[92vw] text-center transition-all"></div>
+  <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-[100] hidden px-5 py-3.5 rounded-2xl shadow-xl text-base font-extrabold max-w-[92vw] text-center transition-all"></div>
 
   <!-- HEADER -->
   <header class="sticky top-0 z-40 bg-[#0a1328]/95 backdrop-blur border-b border-slate-800/80">
-    <div class="max-w-4xl mx-auto px-3.5 py-2.5 flex items-center justify-between gap-2">
-      <div class="flex items-center gap-2.5 min-w-0">
-        <img src="./icon.svg" alt="Logo" onerror="this.style.display='none'" class="w-9 h-9 rounded-xl shadow-sm shrink-0" />
-        <div class="min-w-0">
-          <h1 class="font-extrabold text-white text-sm sm:text-base leading-tight truncate">La Cancha de la Usina</h1>
-          <p class="text-[10px] sm:text-[11px] font-bold tracking-wider text-emerald-400 uppercase truncate">Cantina · Bebidas y Stock</p>
+    <div class="max-w-4xl mx-auto px-3.5 py-2.5 space-y-2">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <img src="./icon.svg" alt="Logo" onerror="this.style.display='none'" class="w-9 h-9 rounded-xl shadow-sm shrink-0" />
+          <div class="min-w-0">
+            <h1 class="font-extrabold text-white text-base leading-tight truncate">La Cancha de la Usina</h1>
+            <p id="roleSubtitle" class="text-[11px] font-bold tracking-wider text-emerald-400 uppercase truncate">Modo Canchero · Bebidas</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="btnSyncQueue" type="button" onclick="syncOfflineQueue(true)" class="hidden text-xs font-extrabold px-2.5 py-1.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/40">
+            ↻ Pendientes
+          </button>
+          <span id="syncBadge" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-slate-800 text-slate-300 border border-slate-700">
+            ...
+          </span>
+          <button id="btnAdminToggle" type="button" onclick="toggleOwnerMode()" class="text-xs font-extrabold px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">
+            Dueño
+          </button>
         </div>
       </div>
-      <div class="flex items-center gap-1.5 shrink-0">
-        <button id="btnSyncQueue" type="button" onclick="syncOfflineQueue(true)" class="hidden text-[11px] font-extrabold px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/40 animate-pulse">
-          ↻ Pendientes
+
+      <!-- BOTONES DE CIERRE DE CAJA SIEMPRE VISIBLES -->
+      <div class="grid grid-cols-2 gap-2">
+        <button type="button" onclick="openShiftCloseBeveragesModal()" class="btn-tap py-2.5 px-3 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border-2 border-emerald-400/60 text-emerald-200 text-sm font-extrabold text-center leading-tight">
+          🍺 Cierre de caja bebidas
         </button>
-        <button type="button" onclick="openShiftCloseModal()" class="text-[11px] font-extrabold px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-slate-700">
-          🧾 Arqueo
+        <button type="button" onclick="openShiftCloseMatchesModal()" class="btn-tap py-2.5 px-3 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border-2 border-sky-400/60 text-sky-200 text-sm font-extrabold text-center leading-tight">
+          ⚽ Cierre de caja partidos
         </button>
-        <span id="syncBadge" class="text-[10px] font-bold px-2 py-1 rounded-full bg-slate-800 text-slate-300 border border-slate-700">
-          ...
-        </span>
       </div>
     </div>
   </header>
 
   <main class="max-w-4xl mx-auto px-3.5 sm:px-4 pt-4 space-y-4">
 
-    <!-- ===== PANTALLA 1: VENDER (FAST BAR POS PARA CANCHERO) ===== -->
+    <!-- ===== PANTALLA 1: VENDER (DISEÑO SIMPLE, LETRAS Y BOTONES GRANDES) ===== -->
     <section id="view-vender" class="space-y-3.5">
       <div class="flex items-center justify-between gap-2">
         <div>
-          <h2 class="text-lg font-extrabold text-white leading-tight">Tocá lo que vendés</h2>
-          <p class="text-xs text-slate-400">1 toque suma · al guardar se descuenta solo del stock.</p>
+          <h2 class="text-xl font-extrabold text-white leading-tight">Tocá la bebida que vendiste</h2>
+          <p class="text-sm text-slate-300">Tocá el botón verde <strong>+</strong> para sumar.</p>
         </div>
-        <button id="btnClearCart" type="button" onclick="clearCart()" class="hidden text-xs font-extrabold px-3 py-1.5 rounded-xl bg-rose-500/15 text-rose-300 border border-rose-500/30 hover:bg-rose-500/25">
-          ✕ Vaciar
+        <button id="btnClearCart" type="button" onclick="clearCart()" class="hidden text-sm font-extrabold px-3.5 py-2 rounded-xl bg-rose-500/20 text-rose-200 border border-rose-500/40 hover:bg-rose-500/30">
+          ✕ Borrar todo
         </button>
       </div>
 
-      <!-- FILTROS RÁPIDOS DE CATEGORÍA -->
-      <div id="categoryPills" class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
-
-      <!-- GRILLA TÁCTIL GIGANTE -->
-      <div id="posGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3"></div>
+      <!-- GRILLA TÁCTIL GIGANTE (SIN FILTROS DE CATEGORÍA) -->
+      <div id="posGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-3"></div>
     </section>
 
-    <!-- ===== PANTALLA 2: CUENTAS ABIERTAS / FIADOS POR EQUIPO ===== -->
-    <section id="view-cuentas" class="hidden space-y-4">
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h2 class="text-lg font-extrabold text-white">Cuentas abiertas y fiados</h2>
-          <p class="text-xs text-slate-400">Anotá bebidas a un equipo o turno y cobrá todo junto al final.</p>
-        </div>
-        <button type="button" onclick="openNewTabModal()" class="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold shadow-lg shadow-emerald-500/20">
-          + Nueva cuenta
-        </button>
-      </div>
-
-      <div id="openTabsSummary" class="grid grid-cols-2 gap-2.5">
-        <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3.5">
-          <p class="text-[10px] font-bold uppercase text-slate-400">Cuentas abiertas</p>
-          <p id="kpiOpenTabsCount" class="text-xl font-extrabold text-white mt-0.5">0</p>
-        </div>
-        <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3.5">
-          <p class="text-[10px] font-bold uppercase text-slate-400">Total a cobrar</p>
-          <p id="kpiOpenTabsMoney" class="text-xl font-extrabold text-amber-300 mt-0.5">$0</p>
-        </div>
-      </div>
-
-      <div id="openTabsList" class="space-y-3"></div>
-    </section>
-
-    <!-- ===== PANTALLA 3: RESUMEN, GANANCIAS Y GRÁFICOS ===== -->
+    <!-- ===== PANTALLA 2: RESUMEN Y GRÁFICOS (SOLO DUEÑO) ===== -->
     <section id="view-resumen" class="hidden space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-2.5">
         <div>
-          <h2 class="text-lg font-extrabold text-white">Resumen y gráficos</h2>
-          <p class="text-xs text-slate-400">Ventas, ganancia neta, horas pico y arqueo de caja.</p>
+          <h2 class="text-xl font-extrabold text-white">Resumen y gráficos</h2>
+          <p class="text-sm text-slate-300">Ventas, ganancia neta, horas pico y cierres.</p>
         </div>
         <div class="flex items-center gap-1 bg-slate-900 border border-slate-800 p-1 rounded-xl">
           <button type="button" id="range-hoy" onclick="setResumenRange('hoy')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition bg-emerald-500 text-slate-950">Hoy</button>
@@ -123,37 +107,39 @@
         </div>
       </div>
 
-      <!-- ACCIONES RÁPIDAS DEL RESUMEN -->
       <div class="flex flex-wrap gap-2">
-        <button type="button" onclick="openShiftCloseModal()" class="flex-1 sm:flex-none px-3.5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold shadow-lg shadow-emerald-500/20">
-          🧾 Cierre de caja y WhatsApp
+        <button type="button" onclick="openShiftCloseBeveragesModal()" class="flex-1 sm:flex-none px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold">
+          🍺 Cierre de caja bebidas
         </button>
-        <button type="button" onclick="exportSalesCSV()" class="flex-1 sm:flex-none px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-bold">
+        <button type="button" onclick="openShiftCloseMatchesModal()" class="flex-1 sm:flex-none px-4 py-2.5 rounded-xl bg-sky-400 hover:bg-sky-300 text-slate-950 text-xs font-extrabold">
+          ⚽ Cierre de caja partidos
+        </button>
+        <button type="button" onclick="exportSalesCSV()" class="flex-1 sm:flex-none px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-bold">
           📥 Exportar Excel (CSV)
         </button>
       </div>
 
-      <!-- KPIs -->
+      <!-- KPIs BEBIDAS -->
       <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
         <div class="bg-slate-900/95 border border-emerald-500/30 rounded-2xl p-3.5 col-span-2 sm:col-span-1">
-          <p class="text-[10px] font-bold uppercase text-slate-400">Total vendido</p>
+          <p class="text-[11px] font-bold uppercase text-slate-400">Total bebidas</p>
           <p id="kpiTotal" class="text-xl font-extrabold text-emerald-400 mt-1">$0</p>
         </div>
         <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3.5">
-          <p class="text-[10px] font-bold uppercase text-slate-400">Ganancia neta</p>
+          <p class="text-[11px] font-bold uppercase text-slate-400">Ganancia neta</p>
           <p id="kpiGanancia" class="text-lg font-extrabold text-amber-300 mt-1">$0</p>
           <p id="kpiMargen" class="text-[10px] text-slate-400">Margen 0%</p>
         </div>
         <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3.5">
-          <p class="text-[10px] font-bold uppercase text-slate-400">Unidades</p>
+          <p class="text-[11px] font-bold uppercase text-slate-400">Unidades</p>
           <p id="kpiUnidades" class="text-lg font-extrabold text-white mt-1">0 u.</p>
         </div>
         <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3.5">
-          <p class="text-[10px] font-bold uppercase text-slate-400">Efectivo</p>
+          <p class="text-[11px] font-bold uppercase text-slate-400">Efectivo</p>
           <p id="kpiEfectivo" class="text-lg font-extrabold text-emerald-300 mt-1">$0</p>
         </div>
         <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3.5">
-          <p class="text-[10px] font-bold uppercase text-slate-400">Transferencia</p>
+          <p class="text-[11px] font-bold uppercase text-slate-400">Transferencia</p>
           <p id="kpiTransf" class="text-lg font-extrabold text-sky-300 mt-1">$0</p>
         </div>
       </div>
@@ -174,14 +160,20 @@
         </div>
       </div>
 
+      <!-- ÚLTIMOS CIERRES DE PARTIDOS -->
+      <div class="bg-slate-900/90 border border-sky-500/30 rounded-2xl p-4 space-y-2.5">
+        <h3 class="text-sm font-extrabold text-sky-300">Últimos cierres de caja partidos</h3>
+        <div id="matchClosesHistory" class="space-y-2 max-h-60 overflow-y-auto pr-1"></div>
+      </div>
+
       <!-- HISTORIAL DE VENTAS Y ANULACIONES -->
       <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 space-y-3">
         <div class="flex items-center justify-between gap-2">
-          <h3 class="text-sm font-extrabold text-white">Movimientos del período</h3>
+          <h3 class="text-sm font-extrabold text-white">Movimientos de bebidas</h3>
           <div class="flex items-center gap-1.5">
             <span id="salesCountBadge" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-800 text-slate-300">0</span>
             <button type="button" onclick="openVoidLogModal()" class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-rose-500/15 text-rose-300 border border-rose-500/30">
-              Ver anulaciones (<span id="voidCountSpan">0</span>)
+              Anulaciones (<span id="voidCountSpan">0</span>)
             </button>
           </div>
         </div>
@@ -189,19 +181,18 @@
       </div>
     </section>
 
-    <!-- ===== PANTALLA 4: STOCK, COSTOS, PEDIDOS Y CONTEO DE HELADERA ===== -->
+    <!-- ===== PANTALLA 3: STOCK, COSTOS Y PEDIDOS (SOLO DUEÑO) ===== -->
     <section id="view-stock" class="hidden space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 class="text-lg font-extrabold text-white">Stock, costos y compras</h2>
-          <p class="text-xs text-slate-400">Stock en tiempo real, conteo de heladera y pedido sugerido.</p>
+          <h2 class="text-xl font-extrabold text-white">Stock, costos y compras</h2>
+          <p class="text-sm text-slate-300">Stock en tiempo real, conteo de heladera y pedido sugerido.</p>
         </div>
-        <button type="button" onclick="openAddProductModal()" class="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold shadow-lg shadow-emerald-500/20">
+        <button type="button" onclick="openAddProductModal()" class="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold shadow-lg shadow-emerald-500/20">
           + Nueva bebida
         </button>
       </div>
 
-      <!-- HERRAMIENTAS PRO -->
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
         <button type="button" onclick="openSupplierOrderModal()" class="py-2.5 px-3 rounded-xl bg-indigo-500/20 hover:bg-indigo-500/30 border border-indigo-400/40 text-indigo-200 text-xs font-extrabold text-left flex items-center gap-2">
           <span class="text-base">🚚</span>
@@ -226,80 +217,61 @@
         </button>
       </div>
 
-      <div id="lowStockAlert" class="hidden rounded-2xl bg-rose-500/15 border border-rose-500/40 p-3.5 text-xs text-rose-200 font-semibold"></div>
+      <div id="lowStockAlert" class="hidden rounded-2xl bg-rose-500/15 border border-rose-500/40 p-3.5 text-sm text-rose-200 font-semibold"></div>
 
       <div id="stockList" class="space-y-2.5"></div>
     </section>
 
   </main>
 
-  <!-- BARRA FLOTANTE DE COBRO (MODO CANCHERO) -->
+  <!-- BARRA FLOTANTE DE COBRO (SIMPLE, GRANDE, SIN "PAGA CON" NI "A CUENTA") -->
   <div id="cartFloatingBar" class="hidden fixed bottom-20 inset-x-0 z-40 px-3.5">
-    <div class="max-w-md mx-auto bg-slate-900/95 backdrop-blur border-2 border-emerald-400/75 rounded-2xl p-3 shadow-2xl shadow-black/75 space-y-2.5">
+    <div class="max-w-lg mx-auto bg-slate-900/98 backdrop-blur border-2 border-emerald-400 rounded-2xl p-3.5 shadow-2xl shadow-black/80 space-y-3">
       <div class="flex items-center justify-between gap-2">
         <div class="min-w-0">
-          <p id="cartSummaryText" class="text-xs text-slate-300 truncate">0 bebidas</p>
-          <p id="cartTotalText" class="text-2xl font-extrabold text-emerald-400 leading-tight">$0</p>
+          <p id="cartSummaryText" class="text-sm font-bold text-slate-300 truncate">0 bebidas</p>
+          <p id="cartTotalText" class="text-3xl font-extrabold text-emerald-400 leading-tight">$0</p>
         </div>
-        <div class="flex gap-1 bg-slate-950/90 p-1 rounded-xl border border-slate-800">
-          <button id="payBtn-efectivo" type="button" onclick="setPaymentMethod('efectivo')" class="px-2 py-1.5 rounded-lg text-[11px] font-extrabold bg-emerald-500 text-slate-950 transition">💵 Efec.</button>
-          <button id="payBtn-transferencia" type="button" onclick="setPaymentMethod('transferencia')" class="px-2 py-1.5 rounded-lg text-[11px] font-extrabold text-slate-400 hover:text-white transition">📲 Transf.</button>
-          <button id="payBtn-mixto" type="button" onclick="setPaymentMethod('mixto')" class="px-2 py-1.5 rounded-lg text-[11px] font-extrabold text-slate-400 hover:text-white transition">🔀 Mixto</button>
+        <div class="grid grid-cols-3 gap-1.5 bg-slate-950 p-1 rounded-xl border border-slate-700">
+          <button id="payBtn-efectivo" type="button" onclick="setPaymentMethod('efectivo')" class="px-2.5 py-2.5 rounded-lg text-xs sm:text-sm font-extrabold bg-emerald-500 text-slate-950 transition">💵 Efectivo</button>
+          <button id="payBtn-transferencia" type="button" onclick="setPaymentMethod('transferencia')" class="px-2.5 py-2.5 rounded-lg text-xs sm:text-sm font-extrabold text-slate-300 hover:text-white transition">📲 Transf.</button>
+          <button id="payBtn-mixto" type="button" onclick="setPaymentMethod('mixto')" class="px-2.5 py-2.5 rounded-lg text-xs sm:text-sm font-extrabold text-slate-300 hover:text-white transition">🔀 Mixto</button>
         </div>
       </div>
 
-      <!-- CALCULADORA DE VUELTO (SOLO EFECTIVO) O SPLIT MIXTO -->
-      <div id="cashChangeBar" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-        <span class="text-[10px] font-bold text-slate-400 uppercase shrink-0">Paga con:</span>
-        <button type="button" onclick="setBillPaid(0)" class="px-2 py-1 rounded-lg bg-slate-800 text-[11px] font-bold text-slate-200 hover:bg-slate-700 shrink-0">Exacto</button>
-        <button type="button" onclick="setBillPaid(5000)" class="px-2 py-1 rounded-lg bg-slate-800 text-[11px] font-bold text-slate-200 hover:bg-slate-700 shrink-0">$5.000</button>
-        <button type="button" onclick="setBillPaid(10000)" class="px-2 py-1 rounded-lg bg-slate-800 text-[11px] font-bold text-slate-200 hover:bg-slate-700 shrink-0">$10.000</button>
-        <button type="button" onclick="setBillPaid(20000)" class="px-2 py-1 rounded-lg bg-slate-800 text-[11px] font-bold text-slate-200 hover:bg-slate-700 shrink-0">$20.000</button>
-        <span id="changePreview" class="ml-auto text-xs font-extrabold text-amber-300 shrink-0"></span>
-      </div>
-
-      <div id="mixedPayInputs" class="hidden grid grid-cols-2 gap-2">
+      <!-- SOLO SI ELIGE MIXTO -->
+      <div id="mixedPayInputs" class="hidden grid grid-cols-2 gap-2.5">
         <div>
-          <label class="block text-[10px] font-bold text-emerald-300 mb-0.5">Efectivo ($)</label>
-          <input id="mixEfectivo" type="number" min="0" oninput="syncMixFromEfectivo()" class="w-full px-2.5 py-1.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs font-extrabold" />
+          <label class="block text-xs font-extrabold text-emerald-300 mb-1">Efectivo ($)</label>
+          <input id="mixEfectivo" type="number" min="0" inputmode="numeric" oninput="syncMixFromEfectivo()" class="w-full px-3 py-2 rounded-xl bg-slate-950 border-2 border-emerald-500/50 text-white font-extrabold" />
         </div>
         <div>
-          <label class="block text-[10px] font-bold text-sky-300 mb-0.5">Transferencia ($)</label>
-          <input id="mixTransf" type="number" min="0" oninput="syncMixFromTransf()" class="w-full px-2.5 py-1.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs font-extrabold" />
+          <label class="block text-xs font-extrabold text-sky-300 mb-1">Transferencia ($)</label>
+          <input id="mixTransf" type="number" min="0" inputmode="numeric" oninput="syncMixFromTransf()" class="w-full px-3 py-2 rounded-xl bg-slate-950 border-2 border-sky-500/50 text-white font-extrabold" />
         </div>
       </div>
 
-      <div class="grid grid-cols-3 gap-2">
-        <button type="button" onclick="openAssignCartToTabModal()" class="btn-tap py-3 px-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/50 text-amber-200 font-extrabold text-xs">
-          🧾 A cuenta
-        </button>
-        <button id="btnConfirmSale" type="button" onclick="confirmSale()" class="btn-tap col-span-2 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-sm shadow-lg shadow-emerald-500/25">
-          ✓ Cobrar y descontar
-        </button>
-      </div>
+      <button id="btnConfirmSale" type="button" onclick="confirmSale()" class="btn-tap w-full py-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-lg shadow-lg shadow-emerald-500/25">
+        ✓ COBRAR Y GUARDAR
+      </button>
     </div>
   </div>
 
-  <!-- BARRA INFERIOR DE 4 SOLAPAS CON RELIEVE ACTIVO -->
-  <nav class="fixed bottom-0 inset-x-0 z-40 bg-[#081022]/95 backdrop-blur border-t border-slate-800">
-    <div class="max-w-md mx-auto grid grid-cols-4 gap-1 px-2 py-2 text-center">
-      <button id="tabBtn-vender" type="button" onclick="switchTab('vender')" class="flex flex-col items-center justify-center py-1.5 px-1 rounded-2xl bg-emerald-500/20 border border-emerald-400/70 text-emerald-300 shadow-lg shadow-emerald-500/20 -translate-y-0.5 transition-all">
+  <!-- BARRA INFERIOR: OCULTA PARA CANCHERO (SOLO VENDER), VISIBLE PARA DUEÑO -->
+  <nav id="ownerBottomNav" class="hidden fixed bottom-0 inset-x-0 z-40 bg-[#081022]/95 backdrop-blur border-t border-slate-800">
+    <div class="max-w-md mx-auto grid grid-cols-3 gap-1.5 px-2.5 py-2 text-center">
+      <button id="tabBtn-vender" type="button" onclick="switchTab('vender')" class="flex flex-col items-center justify-center py-1.5 px-2 rounded-2xl bg-emerald-500/20 border border-emerald-400/70 text-emerald-300 shadow-lg shadow-emerald-500/20 -translate-y-0.5 transition-all">
         <span class="text-base leading-none">🍺</span>
-        <span class="text-[11px] font-extrabold mt-1">Vender</span>
+        <span class="text-xs font-extrabold mt-1">Vender</span>
       </button>
-      <button id="tabBtn-cuentas" type="button" onclick="switchTab('cuentas')" class="relative flex flex-col items-center justify-center py-1.5 px-1 rounded-2xl border border-transparent text-slate-400 hover:text-white transition-all">
-        <span id="navCuentasBadge" class="hidden absolute top-0.5 right-2.5 min-w-[16px] h-4 px-1 rounded-full bg-amber-400 text-slate-950 text-[10px] font-extrabold flex items-center justify-center">0</span>
-        <span class="text-base leading-none">🧾</span>
-        <span class="text-[11px] font-bold mt-1">Cuentas</span>
-      </button>
-      <button id="tabBtn-resumen" type="button" onclick="switchTab('resumen')" class="flex flex-col items-center justify-center py-1.5 px-1 rounded-2xl border border-transparent text-slate-400 hover:text-white transition-all">
+      <button id="tabBtn-resumen" type="button" onclick="switchTab('resumen')" class="flex flex-col items-center justify-center py-1.5 px-2 rounded-2xl border border-transparent text-slate-400 hover:text-white transition-all">
         <span class="text-base leading-none">📊</span>
-        <span class="text-[11px] font-bold mt-1">Resumen</span>
+        <span class="text-xs font-bold mt-1">Resumen</span>
       </button>
-      <button id="tabBtn-stock" type="button" onclick="switchTab('stock')" class="relative flex flex-col items-center justify-center py-1.5 px-1 rounded-2xl border border-transparent text-slate-400 hover:text-white transition-all">
-        <span id="navStockAlertDot" class="hidden absolute top-1 right-3 w-2.5 h-2.5 rounded-full bg-rose-500"></span>
+      <button id="tabBtn-stock" type="button" onclick="switchTab('stock')" class="relative flex flex-col items-center justify-center py-1.5 px-2 rounded-2xl border border-transparent text-slate-400 hover:text-white transition-all">
+        <span id="navStockAlertDot" class="hidden absolute top-1 right-4 w-2.5 h-2.5 rounded-full bg-rose-500"></span>
         <span class="text-base leading-none">📦</span>
-        <span class="text-[11px] font-bold mt-1">Stock</span>
+        <span class="text-xs font-bold mt-1">Stock</span>
       </button>
     </div>
   </nav>
@@ -310,28 +282,29 @@
   </div>
 
   <script>
-    // ================== CATÁLOGO INICIAL ==================
+    // ================== CONFIGURACIÓN INICIAL ==================
+    const OWNER_PIN = '1234'; // Cambialo acá cuando quieras
+
     const DEFAULT_PRODUCTS = [
-      { id: 'p-brahma', nombre: 'Brahma', categoria: 'Cervezas', precio: 5000, costo: 3100, stock: 24, stock_minimo: 6, stock_ideal: 36, emoji: '🍺' },
-      { id: 'p-gatorade-fr', nombre: 'Gatorade Frutos Rojos', categoria: 'Isotónicas', precio: 3500, costo: 2100, stock: 18, stock_minimo: 6, stock_ideal: 24, emoji: '🥤' },
-      { id: 'p-levite-naranja', nombre: 'Levite Naranja', categoria: 'Aguas y Jugos', precio: 3000, costo: 1700, stock: 18, stock_minimo: 6, stock_ideal: 24, emoji: '🧃' },
-      { id: 'p-levite-manzana', nombre: 'Levite Manzana', categoria: 'Aguas y Jugos', precio: 3000, costo: 1700, stock: 18, stock_minimo: 6, stock_ideal: 24, emoji: '🧃' },
-      { id: 'p-levite-pera', nombre: 'Levite Pera', categoria: 'Aguas y Jugos', precio: 3000, costo: 1700, stock: 18, stock_minimo: 6, stock_ideal: 24, emoji: '🧃' },
-      { id: 'p-agua', nombre: 'Agua mineral', categoria: 'Aguas y Jugos', precio: 2000, costo: 1000, stock: 24, stock_minimo: 6, stock_ideal: 30, emoji: '💧' }
+      { id: 'p-brahma', nombre: 'Brahma', precio: 5000, costo: 3100, stock: 24, stock_minimo: 6, stock_ideal: 36, emoji: '🍺' },
+      { id: 'p-gatorade-fr', nombre: 'Gatorade Frutos Rojos', precio: 3500, costo: 2100, stock: 18, stock_minimo: 6, stock_ideal: 24, emoji: '🥤' },
+      { id: 'p-levite-naranja', nombre: 'Levite Naranja', precio: 3000, costo: 1700, stock: 18, stock_minimo: 6, stock_ideal: 24, emoji: '🧃' },
+      { id: 'p-levite-manzana', nombre: 'Levite Manzana', precio: 3000, costo: 1700, stock: 18, stock_minimo: 6, stock_ideal: 24, emoji: '🧃' },
+      { id: 'p-levite-pera', nombre: 'Levite Pera', precio: 3000, costo: 1700, stock: 18, stock_minimo: 6, stock_ideal: 24, emoji: '🧃' },
+      { id: 'p-agua', nombre: 'Agua mineral', precio: 2000, costo: 1000, stock: 24, stock_minimo: 6, stock_ideal: 30, emoji: '💧' }
     ];
 
     // ================== ESTADO GLOBAL ==================
     let sb = null;
     let useSupabase = false;
+    let isOwnerMode = false;
     let productos = [];
     let ventas = [];
     let anulaciones = [];
-    let cuentasAbiertas = [];
+    let cierresPartidos = [];
     let offlineQueue = [];
     let cart = {};
-    let activeCategory = 'Todas';
     let paymentMethod = 'efectivo';
-    let billPaid = 0;
     let currentTab = 'vender';
     let resumenRange = 'hoy';
     let chartBebidasInstance = null;
@@ -340,17 +313,16 @@
 
     const formatMoney = (n) => '$' + Number(n || 0).toLocaleString('es-AR', { maximumFractionDigits: 0 });
     const escapeHtml = (s) => String(s ?? '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
-    const digitsOnly = (s) => String(s || '').replace(/[^0-9]/g, '');
 
     function toast(msg, type = 'ok') {
       const el = document.getElementById('toast');
       el.textContent = msg;
-      el.className = `fixed top-4 left-1/2 -translate-x-1/2 z-[100] px-4 py-3 rounded-2xl shadow-xl text-sm font-bold max-w-[92vw] text-center ${
+      el.className = `fixed top-4 left-1/2 -translate-x-1/2 z-[100] px-5 py-3.5 rounded-2xl shadow-xl text-base font-extrabold max-w-[92vw] text-center ${
         type === 'err' ? 'bg-rose-600 text-white' : type === 'warn' ? 'bg-amber-500 text-slate-950' : 'bg-emerald-500 text-slate-950'
       }`;
       el.classList.remove('hidden');
       clearTimeout(window._toastTimer);
-      window._toastTimer = setTimeout(() => el.classList.add('hidden'), 3000);
+      window._toastTimer = setTimeout(() => el.classList.add('hidden'), 3200);
     }
 
     function openModal(html) {
@@ -367,23 +339,14 @@
       if (n.includes('agua')) return '💧';
       if (n.includes('gatorade') || n.includes('power') || n.includes('speed') || n.includes('red bull')) return '🥤';
       if (n.includes('coca') || n.includes('sprite') || n.includes('fanta') || n.includes('pepsi')) return '🫧';
-      if (n.includes('papa') || n.includes('snack') || n.includes('alfajor') || n.includes('turron')) return '🍫';
+      if (n.includes('papa') || n.includes('snack') || n.includes('alfajor')) return '🍫';
       return '🧃';
-    }
-
-    function guessCategory(nombre) {
-      const n = String(nombre || '').toLowerCase();
-      if (n.includes('brahma') || n.includes('cerv') || n.includes('quilmes') || n.includes('birra') || n.includes('heineken')) return 'Cervezas';
-      if (n.includes('gatorade') || n.includes('power') || n.includes('speed')) return 'Isotónicas';
-      if (n.includes('agua') || n.includes('levite') || n.includes('jugo')) return 'Aguas y Jugos';
-      if (n.includes('coca') || n.includes('sprite') || n.includes('fanta') || n.includes('pepsi')) return 'Gaseosas';
-      return 'Otros';
     }
 
     function setSyncBadge(text, state = 'ok') {
       const el = document.getElementById('syncBadge');
       el.textContent = text;
-      el.className = `text-[10px] font-bold px-2 py-1 rounded-full shrink-0 border ${
+      el.className = `text-[11px] font-bold px-2.5 py-1 rounded-full shrink-0 border ${
         state === 'ok'
           ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40'
           : state === 'offline'
@@ -396,7 +359,7 @@
       localStorage.setItem('cantina_productos', JSON.stringify(productos));
       localStorage.setItem('cantina_ventas', JSON.stringify(ventas));
       localStorage.setItem('cantina_anulaciones', JSON.stringify(anulaciones));
-      localStorage.setItem('cantina_cuentas', JSON.stringify(cuentasAbiertas));
+      localStorage.setItem('cantina_cierres_partidos', JSON.stringify(cierresPartidos));
       localStorage.setItem('cantina_offline_queue', JSON.stringify(offlineQueue));
       updateQueueBadge();
     }
@@ -412,10 +375,73 @@
       }
     }
 
-    // ================== INICIALIZACIÓN Y MODO OFFLINE ==================
+    // ================== MODO CANCHERO VS DUEÑO ==================
+    function toggleOwnerMode() {
+      if (isOwnerMode) {
+        isOwnerMode = false;
+        applyRoleUI();
+        toast('Volviste a Modo Canchero');
+        return;
+      }
+      openModal(`
+        <div class="space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xl font-extrabold text-white">Acceso Dueño</h3>
+            <button onclick="closeModal()" class="text-3xl text-slate-400 leading-none">&times;</button>
+          </div>
+          <p class="text-sm text-slate-300">Ingresá el PIN para ver <strong>Resumen</strong> y <strong>Stock</strong>.</p>
+          <form onsubmit="submitOwnerPin(event)" class="space-y-3">
+            <input id="ownerPinInput" type="password" inputmode="numeric" maxlength="4" required placeholder="••••" autofocus
+              class="w-full px-4 py-3 rounded-xl bg-slate-950 border-2 border-emerald-500/50 text-white text-center tracking-[0.5em] font-extrabold" />
+            <button type="submit" class="w-full py-3.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-base">
+              Entrar como Dueño
+            </button>
+          </form>
+        </div>
+      `);
+    }
+
+    function submitOwnerPin(e) {
+      e.preventDefault();
+      const val = document.getElementById('ownerPinInput').value.trim();
+      if (val !== OWNER_PIN) {
+        toast('PIN incorrecto', 'err');
+        return;
+      }
+      isOwnerMode = true;
+      closeModal();
+      applyRoleUI();
+      toast('Modo Dueño activado');
+    }
+
+    function applyRoleUI() {
+      const nav = document.getElementById('ownerBottomNav');
+      const btn = document.getElementById('btnAdminToggle');
+      const sub = document.getElementById('roleSubtitle');
+
+      if (isOwnerMode) {
+        nav.classList.remove('hidden');
+        btn.textContent = 'Salir Dueño';
+        btn.className = 'text-xs font-extrabold px-3 py-1.5 rounded-xl bg-emerald-500/20 text-emerald-300 border border-emerald-400/50';
+        sub.textContent = 'Modo Dueño · Control total';
+        document.body.classList.add('pb-48');
+      } else {
+        nav.classList.add('hidden');
+        btn.textContent = 'Dueño';
+        btn.className = 'text-xs font-extrabold px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700';
+        sub.textContent = 'Modo Canchero · Bebidas';
+        currentTab = 'vender';
+        ['vender', 'resumen', 'stock'].forEach(t => {
+          document.getElementById('view-' + t).classList.toggle('hidden', t !== 'vender');
+        });
+      }
+      syncCartBar();
+    }
+
+    // ================== INICIALIZACIÓN ==================
     async function init() {
       anulaciones = JSON.parse(localStorage.getItem('cantina_anulaciones') || '[]');
-      cuentasAbiertas = JSON.parse(localStorage.getItem('cantina_cuentas') || '[]');
+      cierresPartidos = JSON.parse(localStorage.getItem('cantina_cierres_partidos') || '[]');
       offlineQueue = JSON.parse(localStorage.getItem('cantina_offline_queue') || '[]');
       updateQueueBadge();
 
@@ -427,7 +453,7 @@
       });
       window.addEventListener('offline', () => {
         setSyncBadge('● Sin señal', 'offline');
-        toast('Sin internet: las ventas se guardan en el celular y se suben al volver la señal', 'warn');
+        toast('Sin internet: las ventas se guardan en el celular y se suben después', 'warn');
       });
 
       const cfg = window.APP_CONFIG || {};
@@ -441,6 +467,7 @@
               setSyncBadge('● En línea', 'ok');
               await syncOfflineQueue(false);
               await loadData();
+              applyRoleUI();
               renderAll();
               return;
             }
@@ -453,6 +480,7 @@
 
       if (!useSupabase) setSyncBadge('● Local', 'local');
       await loadData();
+      applyRoleUI();
       renderAll();
     }
 
@@ -469,7 +497,6 @@
               costo: Number(p.costo || 0),
               stock_minimo: Number(p.stock_minimo ?? 6),
               stock_ideal: Number(p.stock_ideal ?? Math.max(24, Number(p.stock_minimo || 6) * 3)),
-              categoria: p.categoria || guessCategory(p.nombre),
               emoji: p.emoji || guessEmoji(p.nombre)
             }));
           }
@@ -486,7 +513,6 @@
         costo: Number(p.costo || 0),
         stock_minimo: Number(p.stock_minimo ?? 6),
         stock_ideal: Number(p.stock_ideal ?? 24),
-        categoria: p.categoria || guessCategory(p.nombre),
         emoji: p.emoji || guessEmoji(p.nombre)
       }));
       ventas = savedV || [];
@@ -518,112 +544,80 @@
       offlineQueue = remaining;
       persistLocal();
       if (syncedCount > 0) {
-        toast(`✓ Se sincronizaron ${syncedCount} ventas pendientes`);
+        toast(`✓ Se subieron ${syncedCount} ventas pendientes`);
         await loadData();
         renderAll();
       }
     }
 
-    // ================== NAVEGACIÓN ==================
+    // ================== NAVEGACIÓN (SOLO DUEÑO) ==================
     function switchTab(tab) {
+      if (!isOwnerMode && tab !== 'vender') return;
       currentTab = tab;
-      ['vender', 'cuentas', 'resumen', 'stock'].forEach(t => {
+      ['vender', 'resumen', 'stock'].forEach(t => {
         document.getElementById('view-' + t).classList.toggle('hidden', t !== tab);
         const btn = document.getElementById('tabBtn-' + t);
         const lbl = btn.querySelector('span:last-child');
         if (t === tab) {
-          btn.className = 'relative flex flex-col items-center justify-center py-1.5 px-1 rounded-2xl bg-emerald-500/20 border border-emerald-400/70 text-emerald-300 shadow-lg shadow-emerald-500/20 -translate-y-0.5 transition-all';
-          lbl.className = 'text-[11px] font-extrabold mt-1';
+          btn.className = 'relative flex flex-col items-center justify-center py-1.5 px-2 rounded-2xl bg-emerald-500/20 border border-emerald-400/70 text-emerald-300 shadow-lg shadow-emerald-500/20 -translate-y-0.5 transition-all';
+          lbl.className = 'text-xs font-extrabold mt-1';
         } else {
-          btn.className = 'relative flex flex-col items-center justify-center py-1.5 px-1 rounded-2xl border border-transparent text-slate-400 hover:text-white transition-all';
-          lbl.className = 'text-[11px] font-bold mt-1';
+          btn.className = 'relative flex flex-col items-center justify-center py-1.5 px-2 rounded-2xl border border-transparent text-slate-400 hover:text-white transition-all';
+          lbl.className = 'text-xs font-bold mt-1';
         }
       });
       syncCartBar();
       if (tab === 'vender') renderPosGrid();
-      if (tab === 'cuentas') renderOpenTabs();
       if (tab === 'resumen') renderResumen();
       if (tab === 'stock') renderStock();
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
     function renderAll() {
-      renderCategories();
       renderPosGrid();
-      renderOpenTabs();
       renderStock();
       renderResumen();
       syncCartBar();
-      syncNavBadges();
-    }
-
-    function syncNavBadges() {
-      const cBadge = document.getElementById('navCuentasBadge');
-      if (cuentasAbiertas.length > 0) {
-        cBadge.textContent = String(cuentasAbiertas.length);
-        cBadge.classList.remove('hidden');
-      } else {
-        cBadge.classList.add('hidden');
-      }
       const hasLow = productos.some(p => Number(p.stock) <= Number(p.stock_minimo || 6));
-      document.getElementById('navStockAlertDot').classList.toggle('hidden', !hasLow);
+      document.getElementById('navStockAlertDot')?.classList.toggle('hidden', !hasLow);
     }
 
-    // ================== PANTALLA 1: VENDER (FAST BAR POS) ==================
-    function renderCategories() {
-      const cats = ['Todas', ...Array.from(new Set(productos.map(p => p.categoria || 'Otros')))];
-      if (!cats.includes(activeCategory)) activeCategory = 'Todas';
-      document.getElementById('categoryPills').innerHTML = cats.map(c => `
-        <button type="button" onclick="activeCategory='${escapeHtml(c)}'; renderCategories(); renderPosGrid()"
-          class="px-3 py-1.5 rounded-xl text-xs font-extrabold whitespace-nowrap transition ${
-            c === activeCategory
-              ? 'bg-emerald-500 text-slate-950 shadow'
-              : 'bg-slate-900 border border-slate-800 text-slate-300 hover:text-white'
-          }">
-          ${escapeHtml(c)}
-        </button>
-      `).join('');
-    }
-
+    // ================== PANTALLA 1: VENDER (BOTONES GIGANTES Y CLAROS) ==================
     function renderPosGrid() {
       const grid = document.getElementById('posGrid');
-      const visible = activeCategory === 'Todas'
-        ? productos
-        : productos.filter(p => (p.categoria || 'Otros') === activeCategory);
-
-      if (!visible.length) {
-        grid.innerHTML = `<div class="col-span-full text-center py-10 text-sm text-slate-400 bg-slate-900/70 border border-slate-800 rounded-2xl">No hay bebidas en esta categoría.</div>`;
+      if (!productos.length) {
+        grid.innerHTML = `<div class="col-span-full text-center py-10 text-base text-slate-400 bg-slate-900/70 border border-slate-800 rounded-2xl">No hay bebidas cargadas.</div>`;
         return;
       }
 
-      grid.innerHTML = visible.map(p => {
+      grid.innerHTML = productos.map(p => {
         const qty = cart[p.id] || 0;
         const sinStock = Number(p.stock) <= 0;
         const pocoStock = !sinStock && Number(p.stock) <= Number(p.stock_minimo || 6);
         return `
-          <div class="relative rounded-2xl p-3 border-2 transition-all flex flex-col justify-between gap-2 ${
+          <div class="relative rounded-2xl p-3.5 border-2 transition-all flex flex-col justify-between gap-3 ${
             qty > 0
-              ? 'bg-emerald-500/15 border-emerald-400 shadow-lg shadow-emerald-500/15'
+              ? 'bg-emerald-500/20 border-emerald-400 shadow-lg shadow-emerald-500/20'
               : sinStock
-                ? 'bg-slate-900/40 border-rose-500/40 opacity-65'
-                : 'bg-slate-900/90 border-slate-800 hover:border-slate-600'
+                ? 'bg-slate-900/40 border-rose-500/50 opacity-70'
+                : 'bg-slate-900/95 border-slate-700 hover:border-slate-500'
           }">
-            ${qty > 0 ? `<span class="absolute -top-2 -right-2 w-7 h-7 rounded-full bg-emerald-400 text-slate-950 font-extrabold text-sm flex items-center justify-center shadow">${qty}</span>` : ''}
-            <button type="button" onclick="stepCart('${p.id}', 1)" class="btn-tap text-left space-y-1 focus:outline-none">
+            ${qty > 0 ? `<span class="absolute -top-2.5 -right-2.5 w-9 h-9 rounded-full bg-emerald-400 text-slate-950 font-extrabold text-lg flex items-center justify-center shadow-lg">${qty}</span>` : ''}
+            <button type="button" onclick="stepCart('${p.id}', 1)" class="btn-tap text-left space-y-1.5 focus:outline-none">
               <div class="flex items-center justify-between gap-1">
-                <span class="text-2xl">${p.emoji || guessEmoji(p.nombre)}</span>
-                <span class="text-[11px] font-bold px-2 py-0.5 rounded-full ${
-                  sinStock ? 'bg-rose-500/20 text-rose-300' : pocoStock ? 'bg-amber-500/20 text-amber-300' : 'bg-slate-800 text-slate-300'
-                }">Stock: ${p.stock}</span>
+                <span class="text-3xl">${p.emoji || guessEmoji(p.nombre)}</span>
+                <span class="text-xs font-extrabold px-2.5 py-1 rounded-full ${
+                  sinStock ? 'bg-rose-500/25 text-rose-300' : pocoStock ? 'bg-amber-500/25 text-amber-300' : 'bg-slate-800 text-slate-200'
+                }">Quedan: ${p.stock}</span>
               </div>
-              <p class="font-extrabold text-sm sm:text-base text-white leading-tight">${escapeHtml(p.nombre)}</p>
-              <p class="text-sm font-extrabold text-emerald-400">${formatMoney(p.precio)}</p>
+              <p class="font-extrabold text-base sm:text-lg text-white leading-tight">${escapeHtml(p.nombre)}</p>
+              <p class="text-lg font-extrabold text-emerald-400">${formatMoney(p.precio)}</p>
             </button>
-            <div class="grid grid-cols-2 gap-1.5 pt-1">
+            <div class="grid grid-cols-2 gap-2 pt-1">
               <button type="button" onclick="stepCart('${p.id}', -1)" ${qty === 0 ? 'disabled' : ''}
-                class="btn-tap py-2 rounded-xl font-extrabold text-base ${qty === 0 ? 'bg-slate-800/40 text-slate-600 cursor-not-allowed' : 'bg-slate-800 hover:bg-slate-700 text-white'}">−</button>
+                class="btn-tap py-3 rounded-xl font-extrabold text-2xl leading-none ${qty === 0 ? 'bg-slate-800/40 text-slate-600 cursor-not-allowed' : 'bg-slate-700 hover:bg-slate-600 text-white'}">−</button>
               <button type="button" onclick="stepCart('${p.id}', 1)"
-                class="btn-tap py-2 rounded-xl font-extrabold text-base bg-emerald-500 hover:bg-emerald-400 text-slate-950">+</button>
+                class="btn-tap py-3 rounded-xl font-extrabold text-2xl leading-none bg-emerald-500 hover:bg-emerald-400 text-slate-950">+</button>
             </div>
           </div>
         `;
@@ -652,19 +646,17 @@
       if (!p) return;
       const next = Math.max(0, (cart[prodId] || 0) + delta);
       if (delta > 0 && next > Number(p.stock)) {
-        toast(`Solo quedan ${p.stock} u. de ${p.nombre}`, 'warn');
+        toast(`Solo quedan ${p.stock} de ${p.nombre}`, 'warn');
         return;
       }
       if (next === 0) delete cart[prodId];
       else cart[prodId] = next;
-      billPaid = 0;
       renderPosGrid();
       syncCartBar();
     }
 
     function clearCart() {
       cart = {};
-      billPaid = 0;
       renderPosGrid();
       syncCartBar();
     }
@@ -674,11 +666,11 @@
       ['efectivo', 'transferencia', 'mixto'].forEach(m => {
         const btn = document.getElementById('payBtn-' + m);
         if (m === method) {
-          btn.className = `px-2 py-1.5 rounded-lg text-[11px] font-extrabold transition ${
+          btn.className = `px-2.5 py-2.5 rounded-lg text-xs sm:text-sm font-extrabold transition ${
             m === 'efectivo' ? 'bg-emerald-500 text-slate-950' : m === 'transferencia' ? 'bg-sky-400 text-slate-950' : 'bg-indigo-400 text-slate-950'
           }`;
         } else {
-          btn.className = 'px-2 py-1.5 rounded-lg text-[11px] font-extrabold text-slate-400 hover:text-white transition';
+          btn.className = 'px-2.5 py-2.5 rounded-lg text-xs sm:text-sm font-extrabold text-slate-300 hover:text-white transition';
         }
       });
       const { totalMoney } = getCartTotals();
@@ -687,11 +679,6 @@
         document.getElementById('mixEfectivo').value = half;
         document.getElementById('mixTransf').value = Math.max(0, totalMoney - half);
       }
-      syncCartBar();
-    }
-
-    function setBillPaid(amount) {
-      billPaid = amount;
       syncCartBar();
     }
 
@@ -710,21 +697,14 @@
     function syncCartBar() {
       const { totalUnits, totalMoney } = getCartTotals();
       document.getElementById('btnClearCart').classList.toggle('hidden', totalUnits === 0);
-      document.getElementById('cartFloatingBar').classList.toggle('hidden', currentTab !== 'vender' || totalUnits === 0);
-      document.getElementById('cartSummaryText').textContent = `${totalUnits} ${totalUnits === 1 ? 'bebida' : 'bebidas'} seleccionada${totalUnits === 1 ? '' : 's'}`;
+      const bar = document.getElementById('cartFloatingBar');
+      bar.classList.toggle('hidden', currentTab !== 'vender' || totalUnits === 0);
+      // Ajustar altura según si se ve la barra inferior de Dueño o no
+      bar.style.bottom = isOwnerMode ? '5rem' : '1rem';
+
+      document.getElementById('cartSummaryText').textContent = `${totalUnits} ${totalUnits === 1 ? 'bebida elegida' : 'bebidas elegidas'}`;
       document.getElementById('cartTotalText').textContent = formatMoney(totalMoney);
-
-      document.getElementById('cashChangeBar').classList.toggle('hidden', paymentMethod !== 'efectivo');
       document.getElementById('mixedPayInputs').classList.toggle('hidden', paymentMethod !== 'mixto');
-
-      const chEl = document.getElementById('changePreview');
-      if (paymentMethod === 'efectivo' && billPaid > 0) {
-        const vuelto = billPaid - totalMoney;
-        chEl.textContent = vuelto >= 0 ? `Vuelto: ${formatMoney(vuelto)}` : `Faltan ${formatMoney(Math.abs(vuelto))}`;
-        chEl.className = `ml-auto text-xs font-extrabold shrink-0 ${vuelto >= 0 ? 'text-amber-300' : 'text-rose-400'}`;
-      } else {
-        chEl.textContent = '';
-      }
     }
 
     async function recordSaleItems(items, metodo, mixEfec = 0, mixTransf = 0) {
@@ -821,7 +801,6 @@
           }
         }
       }
-
       persistLocal();
     }
 
@@ -834,7 +813,7 @@
         mixEf = Number(document.getElementById('mixEfectivo').value || 0);
         mixTr = Number(document.getElementById('mixTransf').value || 0);
         if (mixEf + mixTr !== totalMoney) {
-          toast(`Efectivo + Transferencia debe sumar ${formatMoney(totalMoney)}`, 'err');
+          toast(`Efectivo + Transferencia tiene que sumar ${formatMoney(totalMoney)}`, 'err');
           return;
         }
       }
@@ -846,203 +825,17 @@
       try {
         await recordSaleItems(items, paymentMethod, mixEf, mixTr);
         cart = {};
-        billPaid = 0;
-        toast(`✓ Venta guardada: ${formatMoney(totalMoney)}`);
+        toast(`✓ ¡Listo! Venta guardada: ${formatMoney(totalMoney)}`);
         renderAll();
       } catch (err) {
-        toast(err.message || 'Error al guardar venta', 'err');
+        toast(err.message || 'No se pudo guardar', 'err');
       } finally {
         btn.disabled = false;
-        btn.textContent = '✓ Cobrar y descontar';
+        btn.textContent = '✓ COBRAR Y GUARDAR';
       }
     }
 
-    // ================== PANTALLA 2: CUENTAS ABIERTAS / FIADOS ==================
-    function openNewTabModal(withCart = false) {
-      openModal(`
-        <div class="flex items-center justify-between mb-4">
-          <h3 class="text-lg font-extrabold">${withCart ? 'Anotar bebidas en cuenta nueva' : 'Abrir cuenta de equipo / turno'}</h3>
-          <button onclick="closeModal()" class="text-2xl text-slate-400">&times;</button>
-        </div>
-        <form onsubmit="createOpenTab(event, ${withCart})" class="space-y-3">
-          <div>
-            <label class="block text-xs font-semibold text-slate-300 mb-1">Nombre del equipo, jugador o turno *</label>
-            <input id="ntLabel" required placeholder="Ej. Turno 21hs - Equipo Juan" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-sm font-bold" />
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-300 mb-1">WhatsApp (opcional para cobrar)</label>
-            <input id="ntPhone" type="tel" placeholder="Ej. 2974123456" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-sm" />
-          </div>
-          <button type="submit" class="w-full py-3 rounded-xl bg-emerald-500 text-slate-950 font-extrabold text-sm mt-1">
-            ${withCart ? 'Abrir cuenta y sumar bebidas' : 'Crear cuenta abierta'}
-          </button>
-        </form>
-      `);
-    }
-
-    function openAssignCartToTabModal() {
-      const { items, totalMoney } = getCartTotals();
-      if (!items.length) return;
-      if (!cuentasAbiertas.length) {
-        openNewTabModal(true);
-        return;
-      }
-      openModal(`
-        <div class="flex items-center justify-between mb-3">
-          <h3 class="text-lg font-extrabold">¿A qué cuenta sumamos ${formatMoney(totalMoney)}?</h3>
-          <button onclick="closeModal()" class="text-2xl text-slate-400">&times;</button>
-        </div>
-        <div class="space-y-2 mb-3">
-          ${cuentasAbiertas.map(t => `
-            <button type="button" onclick="addCartToExistingTab('${t.id}')" class="w-full p-3.5 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-700 flex items-center justify-between text-left">
-              <div>
-                <p class="font-extrabold text-sm text-white">${escapeHtml(t.nombre)}</p>
-                <p class="text-xs text-slate-400">Lleva acumulado: ${formatMoney(calcTabTotal(t))}</p>
-              </div>
-              <span class="text-xs font-extrabold text-emerald-400">+ Sumar</span>
-            </button>
-          `).join('')}
-        </div>
-        <button type="button" onclick="openNewTabModal(true)" class="w-full py-2.5 rounded-xl bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 text-xs font-extrabold">
-          + Abrir una cuenta nueva
-        </button>
-      `);
-    }
-
-    function createOpenTab(e, withCart) {
-      e.preventDefault();
-      const nombre = document.getElementById('ntLabel').value.trim();
-      const telefono = document.getElementById('ntPhone').value.trim();
-      const newTab = {
-        id: 'tab-' + Date.now(),
-        nombre,
-        telefono,
-        created_at: new Date().toISOString(),
-        items: []
-      };
-      cuentasAbiertas.unshift(newTab);
-      if (withCart) {
-        closeModal();
-        addCartToExistingTab(newTab.id);
-      } else {
-        persistLocal();
-        closeModal();
-        toast(`Cuenta "${nombre}" abierta`);
-        renderAll();
-      }
-    }
-
-    function addCartToExistingTab(tabId) {
-      const tab = cuentasAbiertas.find(t => t.id === tabId);
-      if (!tab) return;
-      const { items } = getCartTotals();
-      items.forEach(it => {
-        const existing = tab.items.find(x => x.producto_id === it.producto_id);
-        if (existing) {
-          existing.cantidad += it.cantidad;
-          existing.subtotal = existing.cantidad * existing.precio_unitario;
-        } else {
-          tab.items.push({ ...it });
-        }
-      });
-      cart = {};
-      billPaid = 0;
-      persistLocal();
-      closeModal();
-      toast(`Bebidas anotadas en "${tab.nombre}"`);
-      renderAll();
-    }
-
-    function calcTabTotal(tab) {
-      return (tab.items || []).reduce((s, it) => s + Number(it.subtotal || (it.cantidad * it.precio_unitario)), 0);
-    }
-
-    function renderOpenTabs() {
-      const totalMoney = cuentasAbiertas.reduce((s, t) => s + calcTabTotal(t), 0);
-      document.getElementById('kpiOpenTabsCount').textContent = String(cuentasAbiertas.length);
-      document.getElementById('kpiOpenTabsMoney').textContent = formatMoney(totalMoney);
-
-      const box = document.getElementById('openTabsList');
-      if (!cuentasAbiertas.length) {
-        box.innerHTML = `
-          <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-6 text-center space-y-2">
-            <p class="text-sm font-bold text-slate-200">No hay cuentas abiertas</p>
-            <p class="text-xs text-slate-400">Cuando un equipo pida bebidas para pagar después del partido, tocá <strong>🧾 A cuenta</strong> desde la pantalla Vender.</p>
-          </div>
-        `;
-        return;
-      }
-
-      box.innerHTML = cuentasAbiertas.map(t => {
-        const total = calcTabTotal(t);
-        const waText = encodeURIComponent(
-          `Hola ${t.nombre}! Te paso el detalle de cantina en La Cancha de la Usina:\n` +
-          t.items.map(i => `• ${i.cantidad}× ${i.nombre}: ${formatMoney(i.subtotal)}`).join('\n') +
-          `\n\n*Total: ${formatMoney(total)}*`
-        );
-        return `
-          <div class="bg-slate-900/90 border border-amber-500/35 rounded-2xl p-4 space-y-3">
-            <div class="flex items-start justify-between gap-2">
-              <div>
-                <p class="font-extrabold text-base text-white">${escapeHtml(t.nombre)}</p>
-                <p class="text-[11px] text-slate-400">Abierta ${new Date(t.created_at).toLocaleTimeString('es-AR', { hour:'2-digit', minute:'2-digit' })} hs</p>
-              </div>
-              <p class="text-xl font-extrabold text-amber-300">${formatMoney(total)}</p>
-            </div>
-            ${t.items.length ? `
-              <div class="bg-slate-950/70 rounded-xl p-2.5 space-y-1 text-xs">
-                ${t.items.map(i => `
-                  <div class="flex justify-between text-slate-300">
-                    <span>${i.cantidad}× ${escapeHtml(i.nombre)}</span>
-                    <strong>${formatMoney(i.subtotal)}</strong>
-                  </div>
-                `).join('')}
-              </div>
-            ` : `<p class="text-xs text-slate-500 italic">Todavía sin bebidas cargadas.</p>`}
-            <div class="flex flex-wrap gap-2 pt-1">
-              ${total > 0 ? `
-                <button type="button" onclick="settleTab('${t.id}', 'efectivo')" class="flex-1 py-2 px-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold">💵 Cobrar Efec.</button>
-                <button type="button" onclick="settleTab('${t.id}', 'transferencia')" class="flex-1 py-2 px-3 rounded-xl bg-sky-400 hover:bg-sky-300 text-slate-950 text-xs font-extrabold">📲 Cobrar Transf.</button>
-              ` : ''}
-              ${t.telefono && total > 0 ? `<a href="https://wa.me/${digitsOnly(t.telefono)}?text=${waText}" target="_blank" class="py-2 px-3 rounded-xl bg-slate-800 text-emerald-300 text-xs font-bold">💬 WhatsApp</a>` : ''}
-              <button type="button" onclick="deleteOpenTab('${t.id}')" class="py-2 px-3 rounded-xl bg-rose-500/15 text-rose-300 text-xs font-bold">Borrar</button>
-            </div>
-          </div>
-        `;
-      }).join('');
-    }
-
-    async function settleTab(tabId, metodo) {
-      const tab = cuentasAbiertas.find(t => t.id === tabId);
-      if (!tab || !tab.items.length) return;
-      const total = calcTabTotal(tab);
-      if (!confirm(`¿Cobrar ${formatMoney(total)} en ${metodo.toUpperCase()} a "${tab.nombre}" y descontar el stock?`)) return;
-      await recordSaleItems(tab.items, metodo);
-      cuentasAbiertas = cuentasAbiertas.filter(t => t.id !== tabId);
-      persistLocal();
-      toast(`✓ Cuenta "${tab.nombre}" cobrada (${formatMoney(total)})`);
-      renderAll();
-    }
-
-    function deleteOpenTab(tabId) {
-      if (!confirm('¿Eliminar esta cuenta sin cobrarla?')) return;
-      cuentasAbiertas = cuentasAbiertas.filter(t => t.id !== tabId);
-      persistLocal();
-      toast('Cuenta eliminada');
-      renderAll();
-    }
-
-    // ================== PANTALLA 3: RESUMEN, GRÁFICOS Y CIERRE DE TURNO ==================
-    function setResumenRange(range) {
-      resumenRange = range;
-      ['hoy', '7d', 'mes'].forEach(r => {
-        document.getElementById('range-' + r).className = `px-3 py-1.5 rounded-lg text-xs font-bold transition ${
-          r === range ? 'bg-emerald-500 text-slate-950' : 'text-slate-400 hover:text-white'
-        }`;
-      });
-      renderResumen();
-    }
-
+    // ================== CIERRE DE CAJA BEBIDAS ==================
     function filterSalesByRange(forceRange = null) {
       const r = forceRange || resumenRange;
       const now = new Date();
@@ -1054,6 +847,186 @@
         start = new Date(now.getFullYear(), now.getMonth(), 1, 0, 0, 0);
       }
       return ventas.filter(v => new Date(v.created_at) >= start);
+    }
+
+    function openShiftCloseBeveragesModal() {
+      const todaySales = filterSalesByRange('hoy');
+      const efecEsperado = todaySales.filter(v => v.metodo === 'efectivo').reduce((s, v) => s + Number(v.total || 0), 0);
+      const transfTotal = todaySales.filter(v => v.metodo === 'transferencia').reduce((s, v) => s + Number(v.total || 0), 0);
+      const unidades = todaySales.reduce((s, v) => s + Number(v.cantidad || 0), 0);
+      const savedFloat = Number(localStorage.getItem('cantina_cambio_inicial') || 0);
+
+      openModal(`
+        <div class="space-y-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-400">Hoy</span>
+              <h3 class="text-xl font-extrabold text-white">🍺 Cierre de caja bebidas</h3>
+            </div>
+            <button onclick="closeModal()" class="text-3xl text-slate-400 leading-none">&times;</button>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div class="bg-slate-950 border border-slate-800 rounded-2xl p-3.5">
+              <p class="text-xs font-bold text-slate-400">Efectivo</p>
+              <p class="text-xl font-extrabold text-emerald-400">${formatMoney(efecEsperado)}</p>
+            </div>
+            <div class="bg-slate-950 border border-slate-800 rounded-2xl p-3.5">
+              <p class="text-xs font-bold text-slate-400">Transferencia</p>
+              <p class="text-xl font-extrabold text-sky-300">${formatMoney(transfTotal)}</p>
+            </div>
+          </div>
+
+          <div class="space-y-3">
+            <div>
+              <label class="block text-sm font-bold text-slate-200 mb-1">Cambio inicial en caja ($)</label>
+              <input id="arqFloat" type="number" min="0" inputmode="numeric" value="${savedFloat}" oninput="calcShiftDiff(${efecEsperado})" class="w-full px-4 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white font-extrabold" />
+            </div>
+            <div>
+              <label class="block text-sm font-bold text-slate-200 mb-1">Efectivo real contado ($)</label>
+              <input id="arqReal" type="number" min="0" inputmode="numeric" placeholder="Anotá lo que contaste" oninput="calcShiftDiff(${efecEsperado})" class="w-full px-4 py-3 rounded-xl bg-slate-950 border-2 border-emerald-500/60 text-white font-extrabold" />
+            </div>
+            <div id="arqDiffBox" class="rounded-xl bg-slate-950 border border-slate-800 p-3.5 text-sm text-slate-200">
+              Total esperado en caja: <strong class="text-white">${formatMoney(savedFloat + efecEsperado)}</strong>
+            </div>
+          </div>
+
+          <button type="button" onclick="sendBeveragesCloseWhatsApp(${efecEsperado}, ${transfTotal}, ${unidades})"
+            class="btn-tap w-full py-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-base shadow-lg shadow-emerald-500/20">
+            💬 Enviar cierre por WhatsApp
+          </button>
+        </div>
+      `);
+    }
+
+    function calcShiftDiff(efecVentas) {
+      const fl = Number(document.getElementById('arqFloat').value || 0);
+      localStorage.setItem('cantina_cambio_inicial', String(fl));
+      const esperado = fl + efecVentas;
+      const realRaw = document.getElementById('arqReal').value;
+      const box = document.getElementById('arqDiffBox');
+      if (realRaw === '') {
+        box.className = 'rounded-xl bg-slate-950 border border-slate-800 p-3.5 text-sm text-slate-200';
+        box.innerHTML = `Total esperado en caja: <strong class="text-white">${formatMoney(esperado)}</strong>`;
+        return;
+      }
+      const real = Number(realRaw);
+      const diff = real - esperado;
+      if (diff === 0) {
+        box.className = 'rounded-xl bg-emerald-500/15 border border-emerald-400/50 p-3.5 text-sm text-emerald-200 font-bold';
+        box.innerHTML = `✅ Caja perfecta: ${formatMoney(real)}`;
+      } else if (diff > 0) {
+        box.className = 'rounded-xl bg-sky-500/15 border border-sky-400/50 p-3.5 text-sm text-sky-200 font-bold';
+        box.innerHTML = `➕ Sobran ${formatMoney(diff)}`;
+      } else {
+        box.className = 'rounded-xl bg-rose-500/15 border border-rose-400/50 p-3.5 text-sm text-rose-200 font-bold';
+        box.innerHTML = `⚠️ Faltan ${formatMoney(Math.abs(diff))}`;
+      }
+    }
+
+    function sendBeveragesCloseWhatsApp(efecVentas, transfTotal, unidades) {
+      const fl = Number(document.getElementById('arqFloat').value || 0);
+      const esperado = fl + efecVentas;
+      const realRaw = document.getElementById('arqReal').value;
+      const realTxt = realRaw !== '' ? formatMoney(Number(realRaw)) : 'Sin contar';
+      const diffTxt = realRaw !== '' ? formatMoney(Number(realRaw) - esperado) : '-';
+      const fecha = new Date().toLocaleDateString('es-AR');
+
+      const msg = encodeURIComponent(
+        `🍺 *CIERRE DE CAJA BEBIDAS - ${fecha}*\n` +
+        `📍 La Cancha de la Usina\n\n` +
+        `• Bebidas vendidas: *${unidades} u.*\n` +
+        `• Efectivo: *${formatMoney(efecVentas)}*\n` +
+        `• Transferencia: *${formatMoney(transfTotal)}*\n` +
+        `• Total vendido: *${formatMoney(efecVentas + transfTotal)}*\n\n` +
+        `• Cambio inicial: ${formatMoney(fl)}\n` +
+        `• Efectivo esperado: ${formatMoney(esperado)}\n` +
+        `• Efectivo contado: ${realTxt}\n` +
+        `• Diferencia: ${diffTxt}`
+      );
+      window.open(`https://wa.me/?text=${msg}`, '_blank');
+    }
+
+    // ================== CIERRE DE CAJA PARTIDOS (SOLO EFECTIVO Y TRANSFERENCIA) ==================
+    function openShiftCloseMatchesModal() {
+      openModal(`
+        <div class="space-y-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <span class="text-xs font-extrabold uppercase tracking-wider text-sky-400">Hoy</span>
+              <h3 class="text-xl font-extrabold text-white">⚽ Cierre de caja partidos</h3>
+            </div>
+            <button onclick="closeModal()" class="text-3xl text-slate-400 leading-none">&times;</button>
+          </div>
+          <p class="text-sm text-slate-300">Cargá solamente lo que hiciste de partidos en efectivo y por transferencia.</p>
+
+          <form onsubmit="submitMatchClose(event)" class="space-y-3.5">
+            <div>
+              <label class="block text-sm font-extrabold text-emerald-300 mb-1">💵 Efectivo ($)</label>
+              <input id="mcEfectivo" type="number" min="0" inputmode="numeric" value="0" oninput="updateMatchCloseTotal()"
+                class="w-full px-4 py-3 rounded-xl bg-slate-950 border-2 border-emerald-500/60 text-white font-extrabold" />
+            </div>
+            <div>
+              <label class="block text-sm font-extrabold text-sky-300 mb-1">📲 Transferencia ($)</label>
+              <input id="mcTransf" type="number" min="0" inputmode="numeric" value="0" oninput="updateMatchCloseTotal()"
+                class="w-full px-4 py-3 rounded-xl bg-slate-950 border-2 border-sky-500/60 text-white font-extrabold" />
+            </div>
+            <div class="bg-slate-950 border border-slate-700 rounded-2xl p-4 flex items-center justify-between">
+              <span class="text-sm font-bold text-slate-300">Total partidos:</span>
+              <span id="mcTotalPreview" class="text-2xl font-extrabold text-white">$0</span>
+            </div>
+            <button type="submit" class="btn-tap w-full py-4 rounded-xl bg-sky-400 hover:bg-sky-300 text-slate-950 font-extrabold text-base shadow-lg">
+              ✓ Guardar y enviar por WhatsApp
+            </button>
+          </form>
+        </div>
+      `);
+    }
+
+    function updateMatchCloseTotal() {
+      const ef = Number(document.getElementById('mcEfectivo').value || 0);
+      const tr = Number(document.getElementById('mcTransf').value || 0);
+      document.getElementById('mcTotalPreview').textContent = formatMoney(ef + tr);
+    }
+
+    function submitMatchClose(e) {
+      e.preventDefault();
+      const ef = Number(document.getElementById('mcEfectivo').value || 0);
+      const tr = Number(document.getElementById('mcTransf').value || 0);
+      const total = ef + tr;
+      const fecha = new Date().toLocaleDateString('es-AR');
+
+      cierresPartidos.unshift({
+        id: 'mp-' + Date.now(),
+        efectivo: ef,
+        transferencia: tr,
+        total,
+        created_at: new Date().toISOString()
+      });
+      persistLocal();
+      closeModal();
+      renderResumen();
+      toast(`✓ Cierre de partidos guardado: ${formatMoney(total)}`);
+
+      const msg = encodeURIComponent(
+        `⚽ *CIERRE DE CAJA PARTIDOS - ${fecha}*\n` +
+        `📍 La Cancha de la Usina\n\n` +
+        `💵 Efectivo: *${formatMoney(ef)}*\n` +
+        `📲 Transferencia: *${formatMoney(tr)}*\n` +
+        `💰 Total partidos: *${formatMoney(total)}*`
+      );
+      window.open(`https://wa.me/?text=${msg}`, '_blank');
+    }
+
+    // ================== PANTALLA 2: RESUMEN Y GRÁFICOS (SOLO DUEÑO) ==================
+    function setResumenRange(range) {
+      resumenRange = range;
+      ['hoy', '7d', 'mes'].forEach(r => {
+        document.getElementById('range-' + r).className = `px-3 py-1.5 rounded-lg text-xs font-bold transition ${
+          r === range ? 'bg-emerald-500 text-slate-950' : 'text-slate-400 hover:text-white'
+        }`;
+      });
+      renderResumen();
     }
 
     function renderResumen() {
@@ -1079,6 +1052,25 @@
       document.getElementById('salesCountBadge').textContent = String(list.length);
       document.getElementById('voidCountSpan').textContent = String(anulaciones.length);
 
+      // Historial cierres de partidos
+      const mcBox = document.getElementById('matchClosesHistory');
+      if (mcBox) {
+        if (!cierresPartidos.length) {
+          mcBox.innerHTML = `<p class="text-xs text-slate-400">Todavía no se cargaron cierres de caja de partidos.</p>`;
+        } else {
+          mcBox.innerHTML = cierresPartidos.slice(0, 15).map(c => `
+            <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-950/70 border border-slate-800 text-xs">
+              <div>
+                <p class="font-bold text-white">${new Date(c.created_at).toLocaleString('es-AR', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' })}</p>
+                <p class="text-slate-400">Efec: <strong class="text-emerald-300">${formatMoney(c.efectivo)}</strong> · Transf: <strong class="text-sky-300">${formatMoney(c.transferencia)}</strong></p>
+              </div>
+              <strong class="text-white text-sm">${formatMoney(c.total)}</strong>
+            </div>
+          `).join('');
+        }
+      }
+
+      // Gráfico 1: Unidades por bebida
       const byDrink = {};
       list.forEach(v => {
         if (Number(v.cantidad || 0) <= 0) return;
@@ -1109,6 +1101,7 @@
         }
       });
 
+      // Gráfico 2: Efectivo vs Transferencia
       const ctx2 = document.getElementById('chartPagos').getContext('2d');
       if (chartPagosInstance) chartPagosInstance.destroy();
       chartPagosInstance = new Chart(ctx2, {
@@ -1128,6 +1121,7 @@
         }
       });
 
+      // Gráfico 3: Ventas por hora pico
       const hoursOrder = [13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 0, 1];
       const byHour = {};
       hoursOrder.forEach(h => byHour[h] = 0);
@@ -1136,17 +1130,15 @@
         if (byHour[h] === undefined) byHour[h] = 0;
         byHour[h] += Number(v.total || 0);
       });
-      const hourLabels = hoursOrder.map(h => `${String(h).padStart(2, '0')}h`);
-      const hourValues = hoursOrder.map(h => byHour[h] || 0);
       const ctx3 = document.getElementById('chartHoras').getContext('2d');
       if (chartHorasInstance) chartHorasInstance.destroy();
       chartHorasInstance = new Chart(ctx3, {
         type: 'line',
         data: {
-          labels: hourLabels,
+          labels: hoursOrder.map(h => `${String(h).padStart(2, '0')}h`),
           datasets: [{
             label: 'Venta ($)',
-            data: hourValues,
+            data: hoursOrder.map(h => byHour[h] || 0),
             borderColor: '#38bdf8',
             backgroundColor: 'rgba(56, 189, 248, 0.18)',
             fill: true,
@@ -1165,6 +1157,7 @@
         }
       });
 
+      // Historial de bebidas
       const hist = document.getElementById('salesHistory');
       if (!list.length) {
         hist.innerHTML = `<p class="text-xs text-slate-400 text-center py-6">Todavía no hay ventas en este período.</p>`;
@@ -1206,7 +1199,7 @@
         ventas = ventas.filter(x => x.id !== saleId);
         anulaciones.unshift({ ...v, motivo: motivo.trim() || 'Sin motivo', anulado_en: new Date().toISOString() });
         persistLocal();
-        toast('Venta anulada, registrada y stock devuelto');
+        toast('Venta anulada y stock devuelto');
         renderAll();
       } catch (err) {
         toast(err.message || 'No se pudo anular', 'err');
@@ -1217,7 +1210,7 @@
       openModal(`
         <div class="flex items-center justify-between mb-3">
           <h3 class="text-lg font-extrabold">Historial de anulaciones</h3>
-          <button onclick="closeModal()" class="text-2xl text-slate-400">&times;</button>
+          <button onclick="closeModal()" class="text-3xl text-slate-400 leading-none">&times;</button>
         </div>
         ${!anulaciones.length ? `<p class="text-xs text-slate-400 py-6 text-center">No hubo ventas anuladas.</p>` : `
           <div class="space-y-2 max-h-80 overflow-y-auto">
@@ -1236,114 +1229,9 @@
       `);
     }
 
-    function openShiftCloseModal() {
-      const todaySales = filterSalesByRange('hoy');
-      const efecEsperado = todaySales.filter(v => v.metodo === 'efectivo').reduce((s, v) => s + Number(v.total || 0), 0);
-      const transfTotal = todaySales.filter(v => v.metodo === 'transferencia').reduce((s, v) => s + Number(v.total || 0), 0);
-      const unidades = todaySales.reduce((s, v) => s + Number(v.cantidad || 0), 0);
-      const openTabsTotal = cuentasAbiertas.reduce((s, t) => s + calcTabTotal(t), 0);
-      const savedFloat = Number(localStorage.getItem('cantina_cambio_inicial') || 0);
-
-      openModal(`
-        <div class="space-y-4">
-          <div class="flex items-center justify-between">
-            <div>
-              <span class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-400">Cierre de turno · Hoy</span>
-              <h3 class="text-xl font-extrabold text-white">Arqueo de Caja</h3>
-            </div>
-            <button onclick="closeModal()" class="text-2xl text-slate-400">&times;</button>
-          </div>
-
-          <div class="grid grid-cols-2 gap-2 text-xs">
-            <div class="bg-slate-950 border border-slate-800 rounded-xl p-3">
-              <p class="text-slate-400">Ventas efectivo</p>
-              <p class="text-base font-extrabold text-emerald-400">${formatMoney(efecEsperado)}</p>
-            </div>
-            <div class="bg-slate-950 border border-slate-800 rounded-xl p-3">
-              <p class="text-slate-400">Transferencias</p>
-              <p class="text-base font-extrabold text-sky-300">${formatMoney(transfTotal)}</p>
-            </div>
-          </div>
-
-          <div class="space-y-2.5">
-            <div>
-              <label class="block text-xs font-bold text-slate-300 mb-1">Cambio inicial en caja ($)</label>
-              <input id="arqFloat" type="number" min="0" value="${savedFloat}" oninput="calcShiftDiff(${efecEsperado})" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white text-sm font-bold" />
-            </div>
-            <div>
-              <label class="block text-xs font-bold text-slate-300 mb-1">Efectivo real contado en caja ($)</label>
-              <input id="arqReal" type="number" min="0" placeholder="Contá los billetes y anotá..." oninput="calcShiftDiff(${efecEsperado})" class="w-full px-3 py-2.5 rounded-xl bg-slate-950 border-2 border-emerald-500/50 text-white text-base font-extrabold" />
-            </div>
-            <div id="arqDiffBox" class="rounded-xl bg-slate-950 border border-slate-800 p-3 text-xs text-slate-300">
-              Efectivo esperado total (cambio + ventas): <strong class="text-white">${formatMoney(savedFloat + efecEsperado)}</strong>
-            </div>
-          </div>
-
-          <button type="button" onclick="sendShiftWhatsApp(${efecEsperado}, ${transfTotal}, ${unidades}, ${openTabsTotal})"
-            class="w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-sm shadow-lg shadow-emerald-500/20">
-            💬 Enviar cierre del día por WhatsApp
-          </button>
-        </div>
-      `);
-    }
-
-    function calcShiftDiff(efecVentas) {
-      const fl = Number(document.getElementById('arqFloat').value || 0);
-      localStorage.setItem('cantina_cambio_inicial', String(fl));
-      const esperado = fl + efecVentas;
-      const realRaw = document.getElementById('arqReal').value;
-      const box = document.getElementById('arqDiffBox');
-      if (realRaw === '') {
-        box.className = 'rounded-xl bg-slate-950 border border-slate-800 p-3 text-xs text-slate-300';
-        box.innerHTML = `Efectivo esperado total (cambio + ventas): <strong class="text-white">${formatMoney(esperado)}</strong>`;
-        return;
-      }
-      const real = Number(realRaw);
-      const diff = real - esperado;
-      if (diff === 0) {
-        box.className = 'rounded-xl bg-emerald-500/15 border border-emerald-400/50 p-3 text-xs text-emerald-200 font-bold';
-        box.innerHTML = `✅ Caja perfecta · Esperado ${formatMoney(esperado)} = Contado ${formatMoney(real)}`;
-      } else if (diff > 0) {
-        box.className = 'rounded-xl bg-sky-500/15 border border-sky-400/50 p-3 text-xs text-sky-200 font-bold';
-        box.innerHTML = `➕ Sobrante de ${formatMoney(diff)} (Esperado ${formatMoney(esperado)} / Contado ${formatMoney(real)})`;
-      } else {
-        box.className = 'rounded-xl bg-rose-500/15 border border-rose-400/50 p-3 text-xs text-rose-200 font-bold';
-        box.innerHTML = `⚠️ Faltante de ${formatMoney(Math.abs(diff))} (Esperado ${formatMoney(esperado)} / Contado ${formatMoney(real)})`;
-      }
-    }
-
-    function sendShiftWhatsApp(efecVentas, transfTotal, unidades, openTabsTotal) {
-      const fl = Number(document.getElementById('arqFloat').value || 0);
-      const esperado = fl + efecVentas;
-      const realRaw = document.getElementById('arqReal').value;
-      const realTxt = realRaw !== '' ? formatMoney(Number(realRaw)) : 'Sin contar';
-      const diffTxt = realRaw !== '' ? formatMoney(Number(realRaw) - esperado) : '-';
-      const fecha = new Date().toLocaleDateString('es-AR');
-
-      const low = productos.filter(p => Number(p.stock) <= Number(p.stock_minimo || 6));
-      const lowTxt = low.length ? '\n⚠️ *Stock bajo:* ' + low.map(p => `${p.nombre} (${p.stock})`).join(', ') : '';
-
-      const msg = encodeURIComponent(
-        `📊 *CIERRE DE CANTINA - ${fecha}*\n` +
-        `📍 La Cancha de la Usina\n\n` +
-        `🍺 Bebidas vendidas: *${unidades} u.*\n` +
-        `💵 Ventas efectivo: *${formatMoney(efecVentas)}*\n` +
-        `📲 Ventas transferencia: *${formatMoney(transfTotal)}*\n` +
-        `💰 Total vendido: *${formatMoney(efecVentas + transfTotal)}*\n\n` +
-        `🧾 *Arqueo de caja:*\n` +
-        `• Cambio inicial: ${formatMoney(fl)}\n` +
-        `• Efectivo esperado: ${formatMoney(esperado)}\n` +
-        `• Efectivo contado: ${realTxt}\n` +
-        `• Diferencia: ${diffTxt}\n` +
-        (openTabsTotal > 0 ? `• Cuentas abiertas pendientes: ${formatMoney(openTabsTotal)}\n` : '') +
-        lowTxt
-      );
-      window.open(`https://wa.me/?text=${msg}`, '_blank');
-    }
-
     function exportSalesCSV() {
       const list = filterSalesByRange();
-      if (!list.length) { toast('No hay ventas en este período para exportar', 'warn'); return; }
+      if (!list.length) { toast('No hay ventas para exportar', 'warn'); return; }
       const header = ['Fecha y Hora', 'Bebida', 'Cantidad', 'Precio Unitario', 'Total', 'Metodo'];
       const rows = list.map(v => [
         new Date(v.created_at).toLocaleString('es-AR').replace(',', ''),
@@ -1364,7 +1252,7 @@
       toast('Excel (CSV) descargado');
     }
 
-    // ================== PANTALLA 4: STOCK, PEDIDO PROVEEDOR, HELADERA Y AUMENTO % ==================
+    // ================== PANTALLA 3: STOCK, PROVEEDOR, HELADERA Y AUMENTO % ==================
     function renderStock() {
       const low = productos.filter(p => Number(p.stock) <= Number(p.stock_minimo || 6));
       const alertEl = document.getElementById('lowStockAlert');
@@ -1385,8 +1273,8 @@
               <div class="flex items-center gap-2.5 min-w-0">
                 <span class="text-2xl">${p.emoji || guessEmoji(p.nombre)}</span>
                 <div class="min-w-0">
-                  <p class="font-extrabold text-sm sm:text-base text-white truncate">${escapeHtml(p.nombre)}</p>
-                  <p class="text-[11px] text-slate-400">
+                  <p class="font-extrabold text-base text-white truncate">${escapeHtml(p.nombre)}</p>
+                  <p class="text-xs text-slate-400">
                     Venta: <strong class="text-emerald-400">${formatMoney(p.precio)}</strong>
                     · Costo: <strong class="text-slate-200">${formatMoney(p.costo || 0)}</strong>
                     · Margen: <strong class="text-amber-300">${margenPct}%</strong>
@@ -1399,8 +1287,8 @@
               </div>
             </div>
             <div class="flex flex-wrap gap-2 pt-2 border-t border-slate-800/80">
-              <button type="button" onclick="openRestockModal('${p.id}')" class="px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold">+ Reponer</button>
-              <button type="button" onclick="openEditProductModal('${p.id}')" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold">Editar datos</button>
+              <button type="button" onclick="openRestockModal('${p.id}')" class="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold">+ Reponer</button>
+              <button type="button" onclick="openEditProductModal('${p.id}')" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold">Editar datos</button>
             </div>
           </div>
         `;
@@ -1412,16 +1300,16 @@
       if (!p) return;
       openModal(`
         <div class="flex items-center justify-between mb-3">
-          <h3 class="text-lg font-extrabold">Reponer ${escapeHtml(p.nombre)}</h3>
-          <button onclick="closeModal()" class="text-2xl text-slate-400">&times;</button>
+          <h3 class="text-xl font-extrabold">Reponer ${escapeHtml(p.nombre)}</h3>
+          <button onclick="closeModal()" class="text-3xl text-slate-400 leading-none">&times;</button>
         </div>
-        <p class="text-xs text-slate-400 mb-4">Stock actual: <strong class="text-white">${p.stock} u.</strong> · Ideal: ${p.stock_ideal || 24} u.</p>
+        <p class="text-sm text-slate-300 mb-4">Stock actual: <strong class="text-white">${p.stock} u.</strong></p>
         <div class="grid grid-cols-4 gap-2 mb-3">
-          ${[6, 12, 24, 48].map(n => `<button type="button" onclick="applyRestock('${p.id}', ${n})" class="py-3 rounded-xl bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 font-extrabold text-sm hover:bg-emerald-500/30">+${n}</button>`).join('')}
+          ${[6, 12, 24, 48].map(n => `<button type="button" onclick="applyRestock('${p.id}', ${n})" class="py-3 rounded-xl bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 font-extrabold text-base hover:bg-emerald-500/30">+${n}</button>`).join('')}
         </div>
         <form onsubmit="event.preventDefault(); applyRestock('${p.id}', Number(document.getElementById('customQty').value))" class="flex gap-2">
-          <input id="customQty" type="number" min="1" required placeholder="Otra cantidad..." class="flex-1 px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-sm font-bold" />
-          <button type="submit" class="px-4 py-2.5 rounded-xl bg-emerald-500 text-slate-950 text-xs font-extrabold">Sumar</button>
+          <input id="customQty" type="number" min="1" required placeholder="Otra cantidad" class="flex-1 px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white font-bold" />
+          <button type="submit" class="px-4 py-2.5 rounded-xl bg-emerald-500 text-slate-950 text-sm font-extrabold">Sumar</button>
         </form>
       `);
     }
@@ -1449,40 +1337,34 @@
           return { ...p, pedir, costoEst: pedir * Number(p.costo || 0) };
         })
         .filter(x => x.pedir > 0);
-
       const totalEst = suggestions.reduce((s, x) => s + x.costoEst, 0);
       const waMsg = encodeURIComponent(
         `Hola! Te paso el pedido de reposición para *La Cancha de la Usina*:\n\n` +
-        suggestions.map(x => `• ${x.pedir} u. de *${x.nombre}*`).join('\n') +
-        `\n\n¡Muchas gracias!`
+        suggestions.map(x => `• ${x.pedir} u. de *${x.nombre}*`).join('\n')
       );
-
       openModal(`
         <div class="space-y-4">
           <div class="flex items-center justify-between">
-            <div>
-              <span class="text-[10px] font-extrabold uppercase text-indigo-400">Reposición inteligente</span>
-              <h3 class="text-lg font-extrabold text-white">Pedido sugerido al proveedor</h3>
-            </div>
-            <button onclick="closeModal()" class="text-2xl text-slate-400">&times;</button>
+            <h3 class="text-lg font-extrabold text-white">Pedido al proveedor</h3>
+            <button onclick="closeModal()" class="text-3xl text-slate-400 leading-none">&times;</button>
           </div>
-          ${!suggestions.length ? `<p class="text-sm text-emerald-300 text-center py-6 font-bold">✅ Tenés todas las bebidas en su stock ideal.</p>` : `
+          ${!suggestions.length ? `<p class="text-sm text-emerald-300 text-center py-6 font-bold">✅ Todo el stock está completo.</p>` : `
             <div class="space-y-2 max-h-64 overflow-y-auto">
               ${suggestions.map(x => `
                 <div class="flex items-center justify-between p-3 rounded-xl bg-slate-950 border border-slate-800 text-xs">
                   <div>
                     <p class="font-bold text-white">${escapeHtml(x.nombre)}</p>
-                    <p class="text-slate-400">Tenés ${x.stock} u. · Ideal ${x.stock_ideal || 24} u.</p>
+                    <p class="text-slate-400">Tenés ${x.stock} · Ideal ${x.stock_ideal || 24}</p>
                   </div>
                   <div class="text-right">
-                    <p class="font-extrabold text-indigo-300 text-sm">Pedir ${x.pedir} u.</p>
+                    <p class="font-extrabold text-indigo-300 text-sm">Pedir ${x.pedir}</p>
                     <p class="text-slate-500">Est. ${formatMoney(x.costoEst)}</p>
                   </div>
                 </div>
               `).join('')}
             </div>
             <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 flex justify-between text-xs">
-              <span class="text-slate-400">Inversión estimada (al costo):</span>
+              <span class="text-slate-400">Inversión estimada:</span>
               <strong class="text-emerald-400 text-sm">${formatMoney(totalEst)}</strong>
             </div>
             <a href="https://wa.me/?text=${waMsg}" target="_blank" class="block w-full text-center py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-sm">
@@ -1497,25 +1379,21 @@
       openModal(`
         <div class="space-y-4">
           <div class="flex items-center justify-between">
-            <div>
-              <span class="text-[10px] font-extrabold uppercase text-sky-400">Control de diferencias</span>
-              <h3 class="text-lg font-extrabold text-white">Conteo rápido de heladera</h3>
-            </div>
-            <button onclick="closeModal()" class="text-2xl text-slate-400">&times;</button>
+            <h3 class="text-lg font-extrabold text-white">Conteo de heladera</h3>
+            <button onclick="closeModal()" class="text-3xl text-slate-400 leading-none">&times;</button>
           </div>
-          <p class="text-xs text-slate-400">Anotá cuántas botellas ves realmente en la heladera para detectar faltantes y ajustar el stock real.</p>
           <form onsubmit="applyFridgeAudit(event)" class="space-y-2.5 max-h-72 overflow-y-auto pr-1">
             ${productos.map(p => `
               <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-950 border border-slate-800">
                 <div class="min-w-0">
-                  <p class="font-bold text-xs text-white truncate">${escapeHtml(p.nombre)}</p>
-                  <p class="text-[11px] text-slate-400">Sistema: <strong>${p.stock} u.</strong></p>
+                  <p class="font-bold text-sm text-white truncate">${escapeHtml(p.nombre)}</p>
+                  <p class="text-xs text-slate-400">Sistema: <strong>${p.stock} u.</strong></p>
                 </div>
-                <input id="audit_${p.id}" type="number" min="0" value="${p.stock}" class="w-20 px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-white text-sm font-extrabold text-center" />
+                <input id="audit_${p.id}" type="number" min="0" value="${p.stock}" class="w-24 px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-white font-extrabold text-center" />
               </div>
             `).join('')}
             <button type="submit" class="w-full py-3 rounded-xl bg-sky-400 hover:bg-sky-300 text-slate-950 font-extrabold text-sm mt-2">
-              ✓ Aplicar stock real y ver diferencias
+              ✓ Guardar stock real
             </button>
           </form>
         </div>
@@ -1529,7 +1407,7 @@
         const real = Math.max(0, Number(document.getElementById('audit_' + p.id).value || 0));
         const d = real - Number(p.stock);
         if (d !== 0) {
-          diffs.push(`${p.nombre}: ${d > 0 ? '+' + d : d} u.`);
+          diffs.push(`${p.nombre}: ${d > 0 ? '+' + d : d}`);
           p.stock = real;
           if (useSupabase && navigator.onLine) {
             await sb.from('cantina_productos').update({ stock: real }).eq('id', p.id);
@@ -1538,11 +1416,7 @@
       }
       persistLocal();
       closeModal();
-      if (diffs.length) {
-        toast(`Stock ajustado (${diffs.join(' · ')})`, 'warn');
-      } else {
-        toast('✅ Conteo exacto: sin diferencias en heladera');
-      }
+      toast(diffs.length ? `Ajustado (${diffs.join(', ')})` : '✅ Sin diferencias', diffs.length ? 'warn' : 'ok');
       renderAll();
     }
 
@@ -1550,19 +1424,15 @@
       openModal(`
         <div class="space-y-4">
           <div class="flex items-center justify-between">
-            <div>
-              <span class="text-[10px] font-extrabold uppercase text-amber-400">Ajuste rápido por inflación</span>
-              <h3 class="text-lg font-extrabold text-white">Aumentar precios en bloque</h3>
-            </div>
-            <button onclick="closeModal()" class="text-2xl text-slate-400">&times;</button>
+            <h3 class="text-lg font-extrabold text-white">Aumentar precios (%)</h3>
+            <button onclick="closeModal()" class="text-3xl text-slate-400 leading-none">&times;</button>
           </div>
-          <p class="text-xs text-slate-400">Elegí un porcentaje para subir todas las bebidas (se redondea automático al $100 más cercano):</p>
           <div class="grid grid-cols-4 gap-2">
-            ${[5, 10, 15, 20].map(pct => `<button type="button" onclick="applyBulkPercent(${pct})" class="py-3 rounded-xl bg-amber-500/20 border border-amber-400/50 text-amber-200 font-extrabold text-sm hover:bg-amber-500/30">+${pct}%</button>`).join('')}
+            ${[5, 10, 15, 20].map(pct => `<button type="button" onclick="applyBulkPercent(${pct})" class="py-3 rounded-xl bg-amber-500/20 border border-amber-400/50 text-amber-200 font-extrabold text-sm">+${pct}%</button>`).join('')}
           </div>
           <form onsubmit="event.preventDefault(); applyBulkPercent(Number(document.getElementById('customPct').value))" class="flex gap-2">
-            <input id="customPct" type="number" step="1" required placeholder="Otro % (ej. 12)" class="flex-1 px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-sm font-bold" />
-            <button type="submit" class="px-4 py-2.5 rounded-xl bg-amber-400 text-slate-950 text-xs font-extrabold">Aplicar</button>
+            <input id="customPct" type="number" step="1" required placeholder="Otro %" class="flex-1 px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white font-bold" />
+            <button type="submit" class="px-4 py-2.5 rounded-xl bg-amber-400 text-slate-950 text-sm font-extrabold">Aplicar</button>
           </form>
         </div>
       `);
@@ -1570,7 +1440,7 @@
 
     async function applyBulkPercent(pct) {
       if (!pct || pct === 0) return;
-      if (!confirm(`¿Aplicar un ${pct > 0 ? '+' + pct : pct}% a los precios de venta de todas las bebidas?`)) return;
+      if (!confirm(`¿Aplicar un ${pct > 0 ? '+' + pct : pct}% a todas las bebidas?`)) return;
       for (const p of productos) {
         const nextPrice = Math.max(100, Math.round((Number(p.precio) * (1 + pct / 100)) / 100) * 100);
         p.precio = nextPrice;
@@ -1590,7 +1460,7 @@
       openModal(`
         <div class="flex items-center justify-between mb-4">
           <h3 class="text-lg font-extrabold">Editar ${escapeHtml(p.nombre)}</h3>
-          <button onclick="closeModal()" class="text-2xl text-slate-400">&times;</button>
+          <button onclick="closeModal()" class="text-3xl text-slate-400 leading-none">&times;</button>
         </div>
         <form onsubmit="saveProductEdit(event, '${p.id}')" class="space-y-3">
           <div class="grid grid-cols-2 gap-2.5">
@@ -1600,32 +1470,28 @@
             </div>
             <div>
               <label class="block text-xs font-semibold text-slate-300 mb-1">Precio venta ($)</label>
-              <input id="epPrecio" type="number" min="0" required value="${Number(p.precio)}" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-sm font-bold" />
+              <input id="epPrecio" type="number" min="0" required value="${Number(p.precio)}" class="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white font-bold" />
             </div>
             <div>
-              <label class="block text-xs font-semibold text-slate-300 mb-1">Costo compra ($)</label>
-              <input id="epCosto" type="number" min="0" required value="${Number(p.costo || 0)}" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-sm font-bold" />
+              <label class="block text-xs font-semibold text-slate-300 mb-1">Costo ($)</label>
+              <input id="epCosto" type="number" min="0" required value="${Number(p.costo || 0)}" class="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white font-bold" />
             </div>
             <div>
-              <label class="block text-xs font-semibold text-slate-300 mb-1">Stock real (u.)</label>
-              <input id="epStock" type="number" min="0" required value="${Number(p.stock)}" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-sm font-bold" />
+              <label class="block text-xs font-semibold text-slate-300 mb-1">Stock real</label>
+              <input id="epStock" type="number" min="0" required value="${Number(p.stock)}" class="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white font-bold" />
             </div>
             <div>
-              <label class="block text-xs font-semibold text-slate-300 mb-1">Stock ideal (u.)</label>
-              <input id="epIdeal" type="number" min="1" required value="${Number(p.stock_ideal || 24)}" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-sm font-bold" />
+              <label class="block text-xs font-semibold text-slate-300 mb-1">Stock ideal</label>
+              <input id="epIdeal" type="number" min="1" required value="${Number(p.stock_ideal || 24)}" class="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white font-bold" />
             </div>
             <div>
-              <label class="block text-xs font-semibold text-slate-300 mb-1">Alerta mínimo (u.)</label>
-              <input id="epMin" type="number" min="0" required value="${Number(p.stock_minimo || 6)}" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-sm font-bold" />
-            </div>
-            <div>
-              <label class="block text-xs font-semibold text-slate-300 mb-1">Categoría</label>
-              <input id="epCat" required value="${escapeHtml(p.categoria || 'Otros')}" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-sm font-bold" />
+              <label class="block text-xs font-semibold text-slate-300 mb-1">Alerta mínimo</label>
+              <input id="epMin" type="number" min="0" required value="${Number(p.stock_minimo || 6)}" class="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white font-bold" />
             </div>
           </div>
           <div class="flex gap-2 pt-2">
             <button type="button" onclick="deleteProduct('${p.id}')" class="px-4 py-3 rounded-xl bg-rose-500/15 text-rose-300 text-xs font-bold border border-rose-500/30">Borrar</button>
-            <button type="submit" class="flex-1 py-3 rounded-xl bg-emerald-500 text-slate-950 text-sm font-extrabold">Guardar cambios</button>
+            <button type="submit" class="flex-1 py-3 rounded-xl bg-emerald-500 text-slate-950 text-sm font-extrabold">Guardar</button>
           </div>
         </form>
       `);
@@ -1639,12 +1505,11 @@
         costo: Number(document.getElementById('epCosto').value || 0),
         stock: Number(document.getElementById('epStock').value),
         stock_ideal: Number(document.getElementById('epIdeal').value || 24),
-        stock_minimo: Number(document.getElementById('epMin').value || 6),
-        categoria: document.getElementById('epCat').value.trim() || 'Otros'
+        stock_minimo: Number(document.getElementById('epMin').value || 6)
       };
       if (useSupabase && navigator.onLine) {
         let { error } = await sb.from('cantina_productos').update(upd).eq('id', prodId);
-        if (error && /(costo|stock_ideal|categoria)/i.test(error.message || '')) {
+        if (error && /(costo|stock_ideal)/i.test(error.message || '')) {
           ({ error } = await sb.from('cantina_productos').update({ nombre: upd.nombre, precio: upd.precio, stock: upd.stock, stock_minimo: upd.stock_minimo }).eq('id', prodId));
         }
         if (error) { toast(error.message, 'err'); return; }
@@ -1658,7 +1523,7 @@
     }
 
     async function deleteProduct(prodId) {
-      if (!confirm('¿Eliminar esta bebida de la lista?')) return;
+      if (!confirm('¿Eliminar esta bebida?')) return;
       if (useSupabase && navigator.onLine) {
         const { error } = await sb.from('cantina_productos').delete().eq('id', prodId);
         if (error) { toast(error.message, 'err'); return; }
@@ -1674,8 +1539,8 @@
     function openAddProductModal() {
       openModal(`
         <div class="flex items-center justify-between mb-4">
-          <h3 class="text-lg font-extrabold">Agregar nueva bebida</h3>
-          <button onclick="closeModal()" class="text-2xl text-slate-400">&times;</button>
+          <h3 class="text-lg font-extrabold">Nueva bebida</h3>
+          <button onclick="closeModal()" class="text-3xl text-slate-400 leading-none">&times;</button>
         </div>
         <form onsubmit="createProduct(event)" class="space-y-3">
           <div>
@@ -1685,22 +1550,22 @@
           <div class="grid grid-cols-2 gap-2.5">
             <div>
               <label class="block text-xs font-semibold text-slate-300 mb-1">Precio venta ($) *</label>
-              <input id="npPrecio" type="number" min="0" required placeholder="2500" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-sm font-bold" />
+              <input id="npPrecio" type="number" min="0" required placeholder="2500" class="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white font-bold" />
             </div>
             <div>
-              <label class="block text-xs font-semibold text-slate-300 mb-1">Costo compra ($)</label>
-              <input id="npCosto" type="number" min="0" value="1500" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-sm font-bold" />
+              <label class="block text-xs font-semibold text-slate-300 mb-1">Costo ($)</label>
+              <input id="npCosto" type="number" min="0" value="1500" class="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white font-bold" />
             </div>
             <div>
-              <label class="block text-xs font-semibold text-slate-300 mb-1">Stock inicial (u.)</label>
-              <input id="npStock" type="number" min="0" required value="12" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-sm font-bold" />
+              <label class="block text-xs font-semibold text-slate-300 mb-1">Stock inicial</label>
+              <input id="npStock" type="number" min="0" required value="12" class="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white font-bold" />
             </div>
             <div>
-              <label class="block text-xs font-semibold text-slate-300 mb-1">Stock ideal (u.)</label>
-              <input id="npIdeal" type="number" min="1" required value="24" class="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-sm font-bold" />
+              <label class="block text-xs font-semibold text-slate-300 mb-1">Stock ideal</label>
+              <input id="npIdeal" type="number" min="1" required value="24" class="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white font-bold" />
             </div>
           </div>
-          <button type="submit" class="w-full py-3 rounded-xl bg-emerald-500 text-slate-950 text-sm font-extrabold mt-2">Agregar bebida</button>
+          <button type="submit" class="w-full py-3 rounded-xl bg-emerald-500 text-slate-950 text-sm font-extrabold mt-2">Agregar</button>
         </form>
       `);
     }
@@ -1713,12 +1578,11 @@
       const stock = Number(document.getElementById('npStock').value || 0);
       const stock_ideal = Number(document.getElementById('npIdeal').value || 24);
       const emoji = guessEmoji(nombre);
-      const categoria = guessCategory(nombre);
 
-      const newObj = { nombre, precio, costo, stock, stock_minimo: 6, stock_ideal, categoria, emoji };
+      const newObj = { nombre, precio, costo, stock, stock_minimo: 6, stock_ideal, emoji };
       if (useSupabase && navigator.onLine) {
         let { data, error } = await sb.from('cantina_productos').insert(newObj).select().single();
-        if (error && /(costo|stock_ideal|categoria)/i.test(error.message || '')) {
+        if (error && /(costo|stock_ideal)/i.test(error.message || '')) {
           ({ data, error } = await sb.from('cantina_productos').insert({ nombre, precio, stock, stock_minimo: 6, emoji }).select().single());
         }
         if (error) { toast(error.message, 'err'); return; }
