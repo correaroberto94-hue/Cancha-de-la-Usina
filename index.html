@@ -612,13 +612,51 @@
     }
 
     // ================== PANTALLA 1: VENDER (BOTONES GIGANTES Y CLAROS) ==================
-    function getDrinkRowKey(nombre) {
+    function getDrinkRowMap() {
+      try {
+        return JSON.parse(localStorage.getItem('cantina_fila_map') || '{}') || {};
+      } catch (_) {
+        return {};
+      }
+    }
+
+    function setDrinkRowOverride(prodId, rowKey) {
+      const map = getDrinkRowMap();
+      if (rowKey) map[prodId] = rowKey;
+      else delete map[prodId];
+      localStorage.setItem('cantina_fila_map', JSON.stringify(map));
+    }
+
+    function getDrinkRowKey(prodOrName) {
+      if (prodOrName && typeof prodOrName === 'object') {
+        const map = getDrinkRowMap();
+        if (map[prodOrName.id]) return map[prodOrName.id];
+        if (prodOrName.fila) return prodOrName.fila;
+      }
+      const nombre = typeof prodOrName === 'object' ? prodOrName.nombre : prodOrName;
       const n = String(nombre || '').toLowerCase();
-      if (n.includes('brahma') || n.includes('cerv') || n.includes('quilmes') || n.includes('birra') || n.includes('heineken') || n.includes('corona') || n.includes('stella') || n.includes('andes')) return 'cervezas';
+      if (
+        n.includes('brahma') || n.includes('schneider') || n.includes('cerv') ||
+        n.includes('quilmes') || n.includes('birra') || n.includes('heineken') ||
+        n.includes('corona') || n.includes('stella') || n.includes('andes') ||
+        n.includes('patagonia') || n.includes('budweiser') || n.includes('imperial') ||
+        n.includes('isenn') || n.includes('isenbeck') || n.includes('miller') || n.includes('salta')
+      ) return 'cervezas';
       if (n.includes('gatorade') || n.includes('power') || n.includes('isotonic')) return 'gatorades';
       if (n.includes('levite') || n.includes('jugo') || n.includes('cepita') || n.includes('baggio') || n.includes('naranja') || n.includes('manzana') || n.includes('pera') || n.includes('pomelo')) return 'jugos';
       if (n.includes('agua')) return 'aguas';
       return 'otros';
+    }
+
+    function getDrinkRowLabel(key) {
+      const labels = {
+        cervezas: '🍺 Fila 1 · Cervezas',
+        gatorades: '🥤 Fila 2 · Gatorades',
+        jugos: '🧃 Fila 3 · Jugos',
+        aguas: '💧 Fila 4 · Aguas',
+        otros: '📦 Otros'
+      };
+      return labels[key] || '📦 Otros';
     }
 
     function renderPosCard(p) {
@@ -671,7 +709,7 @@
 
       grid.className = 'space-y-4';
       grid.innerHTML = groups.map(g => {
-        const list = productos.filter(p => getDrinkRowKey(p.nombre) === g.key);
+        const list = productos.filter(p => getDrinkRowKey(p) === g.key);
         if (!list.length) return '';
         return `
           <div class="space-y-2">
@@ -1322,22 +1360,81 @@
       }
     }
 
+    async function restoreVoidedSale(voidIdx) {
+      const a = anulaciones[voidIdx];
+      if (!a) return;
+      if (!confirm(`¿Restaurar la venta de ${a.cantidad > 0 ? a.cantidad + '× ' : ''}${a.nombre_producto} (${formatMoney(a.total)})? Se volverá a descontar del stock.`)) return;
+
+      const cleanRow = {
+        producto_id: a.producto_id,
+        nombre_producto: a.nombre_producto,
+        cantidad: Number(a.cantidad || 0),
+        precio_unitario: Number(a.precio_unitario || 0),
+        costo_unitario: Number(a.costo_unitario || 0),
+        total: Number(a.total || 0),
+        metodo: a.metodo || 'efectivo',
+        created_at: a.created_at || new Date().toISOString()
+      };
+
+      const prod = productos.find(p => p.id === cleanRow.producto_id);
+      if (prod && cleanRow.cantidad > 0) {
+        prod.stock = Math.max(0, Number(prod.stock) - cleanRow.cantidad);
+      }
+
+      try {
+        if (useSupabase && navigator.onLine) {
+          let { data: inserted, error: vErr } = await sb.from('cantina_ventas').insert(cleanRow).select().single();
+          if (vErr && /costo_unitario/i.test(vErr.message || '')) {
+            const basicRow = { ...cleanRow };
+            delete basicRow.costo_unitario;
+            ({ data: inserted, error: vErr } = await sb.from('cantina_ventas').insert(basicRow).select().single());
+          }
+          if (vErr) throw vErr;
+          if (prod && cleanRow.cantidad > 0) {
+            await sb.from('cantina_productos').update({ stock: prod.stock }).eq('id', prod.id);
+          }
+          ventas.unshift({ ...cleanRow, id: inserted?.id || ('v-rest-' + Date.now()) });
+        } else {
+          ventas.unshift({ ...cleanRow, id: 'v-rest-' + Date.now() });
+        }
+
+        // Mantener orden por fecha
+        ventas.sort((x, y) => new Date(y.created_at) - new Date(x.created_at));
+        anulaciones.splice(voidIdx, 1);
+        persistLocal();
+        toast('✓ Venta restaurada y stock descontado');
+        renderAll();
+        openVoidLogModal();
+      } catch (err) {
+        // Revertir stock en memoria si falló Supabase
+        if (prod && cleanRow.cantidad > 0) {
+          prod.stock = Number(prod.stock) + cleanRow.cantidad;
+        }
+        toast(err.message || 'No se pudo restaurar la venta', 'err');
+      }
+    }
+
     function openVoidLogModal() {
       openModal(`
         <div class="flex items-center justify-between mb-3">
           <h3 class="text-lg font-extrabold">Historial de anulaciones</h3>
           <button onclick="closeModal()" class="text-3xl text-slate-400 leading-none">&times;</button>
         </div>
-        ${!anulaciones.length ? `<p class="text-xs text-slate-400 py-6 text-center">No hubo ventas anuladas.</p>` : `
-          <div class="space-y-2 max-h-80 overflow-y-auto">
-            ${anulaciones.map(a => `
-              <div class="p-3 rounded-xl bg-slate-950 border border-rose-500/30 text-xs space-y-1">
-                <div class="flex justify-between">
-                  <strong class="text-white">${a.cantidad}× ${escapeHtml(a.nombre_producto)}</strong>
-                  <strong class="text-rose-300">${formatMoney(a.total)}</strong>
+        ${!anulaciones.length ? `<p class="text-sm text-slate-400 py-6 text-center">No hubo ventas anuladas.</p>` : `
+          <div class="space-y-2.5 max-h-80 overflow-y-auto pr-1">
+            ${anulaciones.map((a, idx) => `
+              <div class="p-3 rounded-xl bg-slate-950 border border-rose-500/30 text-xs space-y-2">
+                <div class="flex justify-between gap-2">
+                  <strong class="text-white text-sm">${a.cantidad > 0 ? a.cantidad + '× ' : ''}${escapeHtml(a.nombre_producto)}</strong>
+                  <strong class="text-rose-300 text-sm">${formatMoney(a.total)}</strong>
                 </div>
                 <p class="text-slate-400">Motivo: <span class="text-slate-200">${escapeHtml(a.motivo)}</span></p>
-                <p class="text-[10px] text-slate-500">${new Date(a.anulado_en).toLocaleString('es-AR')}</p>
+                <div class="flex items-center justify-between gap-2 pt-1 border-t border-slate-800/80">
+                  <p class="text-[11px] text-slate-500">${new Date(a.anulado_en).toLocaleString('es-AR')}</p>
+                  <button type="button" onclick="restoreVoidedSale(${idx})" class="px-3 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/50 text-emerald-300 font-extrabold text-xs">
+                    ↩ Restaurar
+                  </button>
+                </div>
               </div>
             `).join('')}
           </div>
@@ -1400,6 +1497,7 @@
               <div class="text-right shrink-0">
                 <span class="text-base font-extrabold px-3 py-1 rounded-xl ${isLow ? 'bg-rose-500/20 text-rose-300' : 'bg-emerald-500/15 text-emerald-300'}">${p.stock} u.</span>
                 <p class="text-[10px] text-slate-500 mt-1">Ideal: ${p.stock_ideal || 24} u.</p>
+                <p class="text-[10px] text-indigo-300 font-bold mt-0.5">${getDrinkRowLabel(getDrinkRowKey(p))}</p>
               </div>
             </div>
             <div class="flex flex-wrap gap-2 pt-2 border-t border-slate-800/80">
@@ -1865,6 +1963,16 @@
               <label class="block text-xs font-semibold text-slate-300 mb-1">Alerta mínimo</label>
               <input id="epMin" type="number" min="0" required value="${Number(p.stock_minimo || 6)}" class="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white font-bold" />
             </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-300 mb-1">Fila en Vender</label>
+              <select id="epFila" class="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-indigo-400/60 text-white text-sm font-bold">
+                <option value="cervezas" ${getDrinkRowKey(p) === 'cervezas' ? 'selected' : ''}>🍺 Fila 1 · Cervezas</option>
+                <option value="gatorades" ${getDrinkRowKey(p) === 'gatorades' ? 'selected' : ''}>🥤 Fila 2 · Gatorades</option>
+                <option value="jugos" ${getDrinkRowKey(p) === 'jugos' ? 'selected' : ''}>🧃 Fila 3 · Jugos</option>
+                <option value="aguas" ${getDrinkRowKey(p) === 'aguas' ? 'selected' : ''}>💧 Fila 4 · Aguas</option>
+                <option value="otros" ${getDrinkRowKey(p) === 'otros' ? 'selected' : ''}>📦 Otros</option>
+              </select>
+            </div>
           </div>
           <div class="flex gap-2 pt-2">
             <button type="button" onclick="deleteProduct('${p.id}')" class="px-4 py-3 rounded-xl bg-rose-500/15 text-rose-300 text-xs font-bold border border-rose-500/30">Borrar</button>
@@ -1891,8 +1999,10 @@
         }
         if (error) { toast(error.message, 'err'); return; }
       }
+      const selectedFila = document.getElementById('epFila')?.value || 'otros';
+      setDrinkRowOverride(prodId, selectedFila);
       const p = productos.find(x => x.id === prodId);
-      if (p) Object.assign(p, upd);
+      if (p) Object.assign(p, upd, { fila: selectedFila });
       persistLocal();
       closeModal();
       toast('Bebida actualizada');
@@ -1941,6 +2051,16 @@
               <label class="block text-xs font-semibold text-slate-300 mb-1">Stock ideal</label>
               <input id="npIdeal" type="number" min="1" required value="24" class="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white font-bold" />
             </div>
+            <div class="col-span-2">
+              <label class="block text-xs font-semibold text-slate-300 mb-1">Fila en Vender</label>
+              <select id="npFila" class="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-indigo-400/60 text-white text-sm font-bold">
+                <option value="cervezas">🍺 Fila 1 · Cervezas</option>
+                <option value="gatorades">🥤 Fila 2 · Gatorades</option>
+                <option value="jugos">🧃 Fila 3 · Jugos</option>
+                <option value="aguas">💧 Fila 4 · Aguas</option>
+                <option value="otros">📦 Otros</option>
+              </select>
+            </div>
           </div>
           <button type="submit" class="w-full py-3 rounded-xl bg-emerald-500 text-slate-950 text-sm font-extrabold mt-2">Agregar</button>
         </form>
@@ -1963,9 +2083,14 @@
           ({ data, error } = await sb.from('cantina_productos').insert({ nombre, precio, stock, stock_minimo: 6, emoji }).select().single());
         }
         if (error) { toast(error.message, 'err'); return; }
-        productos.push({ ...newObj, ...data });
+        const selectedFila = document.getElementById('npFila')?.value || 'otros';
+        setDrinkRowOverride(data.id, selectedFila);
+        productos.push({ ...newObj, ...data, fila: selectedFila });
       } else {
-        productos.push({ id: 'p-' + Date.now(), ...newObj });
+        const localId = 'p-' + Date.now();
+        const selectedFila = document.getElementById('npFila')?.value || 'otros';
+        setDrinkRowOverride(localId, selectedFila);
+        productos.push({ id: localId, ...newObj, fila: selectedFila });
       }
       persistLocal();
       closeModal();
