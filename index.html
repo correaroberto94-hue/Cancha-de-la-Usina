@@ -32,7 +32,9 @@
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
     .btn-tap { transition: transform 0.08s ease; }
     .btn-tap:active { transform: scale(0.95); }
-    input[type="number"] { font-size: 1.25rem !important; }
+    html { font-size: 18px; }
+    input[type="number"], input[type="text"], input[type="password"] { font-size: 1.3rem !important; }
+    .money-input { letter-spacing: 0.02em; }
   </style>
 </head>
 <body class="text-slate-100 min-h-screen pb-44">
@@ -228,30 +230,36 @@
 
   </main>
 
-  <!-- BARRA FLOTANTE DE COBRO (SIMPLE, GRANDE, SIN "PAGA CON" NI "A CUENTA") -->
+  <!-- BARRA FLOTANTE DE COBRO (SIMPLE, GRANDE, SIN "0" POR DEFECTO Y CON PUNTOS) -->
   <div id="cartFloatingBar" class="hidden fixed bottom-20 inset-x-0 z-40 px-3.5">
-    <div class="max-w-lg mx-auto bg-slate-900/98 backdrop-blur border-2 border-emerald-400 rounded-2xl p-3.5 shadow-2xl shadow-black/80 space-y-3">
-      <div class="flex items-center justify-between gap-2">
+    <div class="max-w-lg mx-auto bg-slate-900/98 backdrop-blur border-2 border-emerald-400 rounded-2xl p-4 shadow-2xl shadow-black/80 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
         <div class="min-w-0">
           <p id="cartSummaryText" class="text-sm font-bold text-slate-300 truncate">0 bebidas</p>
           <p id="cartTotalText" class="text-3xl font-extrabold text-emerald-400 leading-tight">$0</p>
         </div>
-        <div class="grid grid-cols-3 gap-1.5 bg-slate-950 p-1 rounded-xl border border-slate-700">
-          <button id="payBtn-efectivo" type="button" onclick="setPaymentMethod('efectivo')" class="px-2.5 py-2.5 rounded-lg text-xs sm:text-sm font-extrabold bg-emerald-500 text-slate-950 transition">💵 Efectivo</button>
-          <button id="payBtn-transferencia" type="button" onclick="setPaymentMethod('transferencia')" class="px-2.5 py-2.5 rounded-lg text-xs sm:text-sm font-extrabold text-slate-300 hover:text-white transition">📲 Transf.</button>
-          <button id="payBtn-mixto" type="button" onclick="setPaymentMethod('mixto')" class="px-2.5 py-2.5 rounded-lg text-xs sm:text-sm font-extrabold text-slate-300 hover:text-white transition">🔀 Mixto</button>
+        <div id="payButtonsGroup" class="grid grid-cols-3 gap-1.5 bg-slate-950 p-1 rounded-xl border border-slate-700">
+          <button id="payBtn-efectivo" type="button" onclick="setPaymentMethod('efectivo')" class="px-3 py-2.5 rounded-lg text-sm font-extrabold bg-emerald-500 text-slate-950 transition">💵 Efectivo</button>
+          <button id="payBtn-transferencia" type="button" onclick="setPaymentMethod('transferencia')" class="px-3 py-2.5 rounded-lg text-sm font-extrabold text-slate-300 hover:text-white transition">📲 Transf.</button>
+          <button id="payBtn-mixto" type="button" onclick="setPaymentMethod('mixto')" class="px-3 py-2.5 rounded-lg text-sm font-extrabold text-slate-300 hover:text-white transition">🔀 Mixto</button>
         </div>
+        <button id="btnCancelMixto" type="button" onclick="setPaymentMethod('efectivo')" class="hidden px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-400/50 text-sm font-extrabold">
+          ← Cambiar pago
+        </button>
       </div>
 
-      <!-- SOLO SI ELIGE MIXTO -->
-      <div id="mixedPayInputs" class="hidden grid grid-cols-2 gap-2.5">
-        <div>
-          <label class="block text-xs font-extrabold text-emerald-300 mb-1">Efectivo ($)</label>
-          <input id="mixEfectivo" type="number" min="0" inputmode="numeric" oninput="syncMixFromEfectivo()" class="w-full px-3 py-2 rounded-xl bg-slate-950 border-2 border-emerald-500/50 text-white font-extrabold" />
-        </div>
-        <div>
-          <label class="block text-xs font-extrabold text-sky-300 mb-1">Transferencia ($)</label>
-          <input id="mixTransf" type="number" min="0" inputmode="numeric" oninput="syncMixFromTransf()" class="w-full px-3 py-2 rounded-xl bg-slate-950 border-2 border-sky-500/50 text-white font-extrabold" />
+      <!-- SOLO SI ELIGE MIXTO: SE OCULTAN EFECTIVO/TRANSF DE ARRIBA Y QUEDAN SOLO ESTOS 2 CAMPOS -->
+      <div id="mixedPayInputs" class="hidden space-y-2">
+        <p class="text-xs font-extrabold uppercase tracking-wider text-indigo-300">Pago mixto · Completá cuánto paga en cada uno:</p>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-sm font-extrabold text-emerald-300 mb-1">💵 Efectivo ($)</label>
+            <input id="mixEfectivo" type="text" inputmode="numeric" placeholder="Ej: 10.000" oninput="onMoneyInput(this, syncMixFromEfectivo)" class="money-input w-full px-3 py-2.5 rounded-xl bg-slate-950 border-2 border-emerald-500/60 text-white font-extrabold" />
+          </div>
+          <div>
+            <label class="block text-sm font-extrabold text-sky-300 mb-1">📲 Transf. ($)</label>
+            <input id="mixTransf" type="text" inputmode="numeric" placeholder="Ej: 10.000" oninput="onMoneyInput(this, syncMixFromTransf)" class="money-input w-full px-3 py-2.5 rounded-xl bg-slate-950 border-2 border-sky-500/60 text-white font-extrabold" />
+          </div>
         </div>
       </div>
 
@@ -318,6 +326,21 @@
     let chartHorasInstance = null;
 
     const formatMoney = (n) => '$' + Number(n || 0).toLocaleString('es-AR', { maximumFractionDigits: 0 });
+    const formatDigitsWithDots = (val) => {
+      const digits = String(val ?? '').replace(/\D/g, '');
+      if (!digits) return '';
+      return Number(digits).toLocaleString('es-AR', { maximumFractionDigits: 0 });
+    };
+    const parseMoneyInput = (elOrId) => {
+      const el = typeof elOrId === 'string' ? document.getElementById(elOrId) : elOrId;
+      if (!el) return 0;
+      const digits = String(el.value || '').replace(/\D/g, '');
+      return digits ? Number(digits) : 0;
+    };
+    function onMoneyInput(el, callback) {
+      el.value = formatDigitsWithDots(el.value);
+      if (typeof callback === 'function') callback();
+    }
     const escapeHtml = (s) => String(s ?? '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
 
     function toast(msg, type = 'ok') {
@@ -589,6 +612,48 @@
     }
 
     // ================== PANTALLA 1: VENDER (BOTONES GIGANTES Y CLAROS) ==================
+    function getDrinkRowKey(nombre) {
+      const n = String(nombre || '').toLowerCase();
+      if (n.includes('brahma') || n.includes('cerv') || n.includes('quilmes') || n.includes('birra') || n.includes('heineken') || n.includes('corona') || n.includes('stella') || n.includes('andes')) return 'cervezas';
+      if (n.includes('gatorade') || n.includes('power') || n.includes('isotonic')) return 'gatorades';
+      if (n.includes('levite') || n.includes('jugo') || n.includes('cepita') || n.includes('baggio') || n.includes('naranja') || n.includes('manzana') || n.includes('pera') || n.includes('pomelo')) return 'jugos';
+      if (n.includes('agua')) return 'aguas';
+      return 'otros';
+    }
+
+    function renderPosCard(p) {
+      const qty = cart[p.id] || 0;
+      const sinStock = Number(p.stock) <= 0;
+      const pocoStock = !sinStock && Number(p.stock) <= Number(p.stock_minimo || 6);
+      return `
+        <div class="relative rounded-2xl p-3.5 border-2 transition-all flex flex-col justify-between gap-3 ${
+          qty > 0
+            ? 'bg-emerald-500/20 border-emerald-400 shadow-lg shadow-emerald-500/20'
+            : sinStock
+              ? 'bg-slate-900/40 border-rose-500/50 opacity-70'
+              : 'bg-slate-900/95 border-slate-700 hover:border-slate-500'
+        }">
+          ${qty > 0 ? `<span class="absolute -top-2.5 -right-2.5 w-10 h-10 rounded-full bg-emerald-400 text-slate-950 font-extrabold text-xl flex items-center justify-center shadow-lg">${qty}</span>` : ''}
+          <button type="button" onclick="stepCart('${p.id}', 1)" class="btn-tap text-left space-y-1.5 focus:outline-none">
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-3xl">${p.emoji || guessEmoji(p.nombre)}</span>
+              <span class="text-sm font-extrabold px-2.5 py-1 rounded-full ${
+                sinStock ? 'bg-rose-500/25 text-rose-300' : pocoStock ? 'bg-amber-500/25 text-amber-300' : 'bg-slate-800 text-slate-200'
+              }">Quedan: ${p.stock}</span>
+            </div>
+            <p class="font-extrabold text-lg text-white leading-tight">${escapeHtml(p.nombre)}</p>
+            <p class="text-xl font-extrabold text-emerald-400">${formatMoney(p.precio)}</p>
+          </button>
+          <div class="grid grid-cols-2 gap-2 pt-1">
+            <button type="button" onclick="stepCart('${p.id}', -1)" ${qty === 0 ? 'disabled' : ''}
+              class="btn-tap py-3 rounded-xl font-extrabold text-2xl leading-none ${qty === 0 ? 'bg-slate-800/40 text-slate-600 cursor-not-allowed' : 'bg-slate-700 hover:bg-slate-600 text-white'}">−</button>
+            <button type="button" onclick="stepCart('${p.id}', 1)"
+              class="btn-tap py-3 rounded-xl font-extrabold text-2xl leading-none bg-emerald-500 hover:bg-emerald-400 text-slate-950">+</button>
+          </div>
+        </div>
+      `;
+    }
+
     function renderPosGrid() {
       const grid = document.getElementById('posGrid');
       if (!productos.length) {
@@ -596,34 +661,23 @@
         return;
       }
 
-      grid.innerHTML = productos.map(p => {
-        const qty = cart[p.id] || 0;
-        const sinStock = Number(p.stock) <= 0;
-        const pocoStock = !sinStock && Number(p.stock) <= Number(p.stock_minimo || 6);
+      const groups = [
+        { key: 'cervezas', title: '🍺 Fila 1 · Cervezas' },
+        { key: 'gatorades', title: '🥤 Fila 2 · Gatorades' },
+        { key: 'jugos', title: '🧃 Fila 3 · Jugos' },
+        { key: 'aguas', title: '💧 Fila 4 · Aguas' },
+        { key: 'otros', title: '📦 Otros' }
+      ];
+
+      grid.className = 'space-y-4';
+      grid.innerHTML = groups.map(g => {
+        const list = productos.filter(p => getDrinkRowKey(p.nombre) === g.key);
+        if (!list.length) return '';
         return `
-          <div class="relative rounded-2xl p-3.5 border-2 transition-all flex flex-col justify-between gap-3 ${
-            qty > 0
-              ? 'bg-emerald-500/20 border-emerald-400 shadow-lg shadow-emerald-500/20'
-              : sinStock
-                ? 'bg-slate-900/40 border-rose-500/50 opacity-70'
-                : 'bg-slate-900/95 border-slate-700 hover:border-slate-500'
-          }">
-            ${qty > 0 ? `<span class="absolute -top-2.5 -right-2.5 w-9 h-9 rounded-full bg-emerald-400 text-slate-950 font-extrabold text-lg flex items-center justify-center shadow-lg">${qty}</span>` : ''}
-            <button type="button" onclick="stepCart('${p.id}', 1)" class="btn-tap text-left space-y-1.5 focus:outline-none">
-              <div class="flex items-center justify-between gap-1">
-                <span class="text-3xl">${p.emoji || guessEmoji(p.nombre)}</span>
-                <span class="text-xs font-extrabold px-2.5 py-1 rounded-full ${
-                  sinStock ? 'bg-rose-500/25 text-rose-300' : pocoStock ? 'bg-amber-500/25 text-amber-300' : 'bg-slate-800 text-slate-200'
-                }">Quedan: ${p.stock}</span>
-              </div>
-              <p class="font-extrabold text-base sm:text-lg text-white leading-tight">${escapeHtml(p.nombre)}</p>
-              <p class="text-lg font-extrabold text-emerald-400">${formatMoney(p.precio)}</p>
-            </button>
-            <div class="grid grid-cols-2 gap-2 pt-1">
-              <button type="button" onclick="stepCart('${p.id}', -1)" ${qty === 0 ? 'disabled' : ''}
-                class="btn-tap py-3 rounded-xl font-extrabold text-2xl leading-none ${qty === 0 ? 'bg-slate-800/40 text-slate-600 cursor-not-allowed' : 'bg-slate-700 hover:bg-slate-600 text-white'}">−</button>
-              <button type="button" onclick="stepCart('${p.id}', 1)"
-                class="btn-tap py-3 rounded-xl font-extrabold text-2xl leading-none bg-emerald-500 hover:bg-emerald-400 text-slate-950">+</button>
+          <div class="space-y-2">
+            <h3 class="text-sm font-extrabold uppercase tracking-wider text-emerald-300 border-b border-slate-800 pb-1">${g.title}</h3>
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+              ${list.map(p => renderPosCard(p)).join('')}
             </div>
           </div>
         `;
@@ -671,33 +725,42 @@
       paymentMethod = method;
       ['efectivo', 'transferencia', 'mixto'].forEach(m => {
         const btn = document.getElementById('payBtn-' + m);
+        if (!btn) return;
         if (m === method) {
-          btn.className = `px-2.5 py-2.5 rounded-lg text-xs sm:text-sm font-extrabold transition ${
+          btn.className = `px-3 py-2.5 rounded-lg text-sm font-extrabold transition ${
             m === 'efectivo' ? 'bg-emerald-500 text-slate-950' : m === 'transferencia' ? 'bg-sky-400 text-slate-950' : 'bg-indigo-400 text-slate-950'
           }`;
         } else {
-          btn.className = 'px-2.5 py-2.5 rounded-lg text-xs sm:text-sm font-extrabold text-slate-300 hover:text-white transition';
+          btn.className = 'px-3 py-2.5 rounded-lg text-sm font-extrabold text-slate-300 hover:text-white transition';
         }
       });
-      const { totalMoney } = getCartTotals();
       if (method === 'mixto') {
-        const half = Math.round(totalMoney / 2 / 100) * 100;
-        document.getElementById('mixEfectivo').value = half;
-        document.getElementById('mixTransf').value = Math.max(0, totalMoney - half);
+        document.getElementById('mixEfectivo').value = '';
+        document.getElementById('mixTransf').value = '';
       }
       syncCartBar();
     }
 
     function syncMixFromEfectivo() {
       const { totalMoney } = getCartTotals();
-      const ef = Math.max(0, Math.min(totalMoney, Number(document.getElementById('mixEfectivo').value || 0)));
-      document.getElementById('mixTransf').value = Math.max(0, totalMoney - ef);
+      const raw = document.getElementById('mixEfectivo').value;
+      if (!raw) {
+        document.getElementById('mixTransf').value = '';
+        return;
+      }
+      const ef = Math.max(0, Math.min(totalMoney, parseMoneyInput('mixEfectivo')));
+      document.getElementById('mixTransf').value = formatDigitsWithDots(Math.max(0, totalMoney - ef));
     }
 
     function syncMixFromTransf() {
       const { totalMoney } = getCartTotals();
-      const tr = Math.max(0, Math.min(totalMoney, Number(document.getElementById('mixTransf').value || 0)));
-      document.getElementById('mixEfectivo').value = Math.max(0, totalMoney - tr);
+      const raw = document.getElementById('mixTransf').value;
+      if (!raw) {
+        document.getElementById('mixEfectivo').value = '';
+        return;
+      }
+      const tr = Math.max(0, Math.min(totalMoney, parseMoneyInput('mixTransf')));
+      document.getElementById('mixEfectivo').value = formatDigitsWithDots(Math.max(0, totalMoney - tr));
     }
 
     function syncCartBar() {
@@ -705,12 +768,15 @@
       document.getElementById('btnClearCart').classList.toggle('hidden', totalUnits === 0);
       const bar = document.getElementById('cartFloatingBar');
       bar.classList.toggle('hidden', currentTab !== 'vender' || totalUnits === 0);
-      // Ajustar altura según si se ve la barra inferior de Dueño o no
       bar.style.bottom = isOwnerMode ? '5rem' : '1rem';
 
       document.getElementById('cartSummaryText').textContent = `${totalUnits} ${totalUnits === 1 ? 'bebida elegida' : 'bebidas elegidas'}`;
       document.getElementById('cartTotalText').textContent = formatMoney(totalMoney);
-      document.getElementById('mixedPayInputs').classList.toggle('hidden', paymentMethod !== 'mixto');
+
+      const isMix = paymentMethod === 'mixto';
+      document.getElementById('mixedPayInputs').classList.toggle('hidden', !isMix);
+      document.getElementById('payButtonsGroup').classList.toggle('hidden', isMix);
+      document.getElementById('btnCancelMixto').classList.toggle('hidden', !isMix);
     }
 
     async function recordSaleItems(items, metodo, mixEfec = 0, mixTransf = 0) {
@@ -816,8 +882,8 @@
 
       let mixEf = 0, mixTr = 0;
       if (paymentMethod === 'mixto') {
-        mixEf = Number(document.getElementById('mixEfectivo').value || 0);
-        mixTr = Number(document.getElementById('mixTransf').value || 0);
+        mixEf = parseMoneyInput('mixEfectivo');
+        mixTr = parseMoneyInput('mixTransf');
         if (mixEf + mixTr !== totalMoney) {
           toast(`Efectivo + Transferencia tiene que sumar ${formatMoney(totalMoney)}`, 'err');
           return;
@@ -855,15 +921,23 @@
     }
 
     // ================== CIERRE DE CAJA UNIFICADO (BEBIDAS + PARTIDOS) ==================
+    function getOperationalDayStart(now = new Date()) {
+      // El día operativo arranca todos los días a las 03:00 AM
+      const start = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 3, 0, 0, 0);
+      if (now.getHours() < 3) {
+        start.setDate(start.getDate() - 1);
+      }
+      return start;
+    }
+
     function filterSalesByRange(forceRange = null) {
       const r = forceRange || resumenRange;
       const now = new Date();
-      let start = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0);
+      let start = getOperationalDayStart(now);
       if (r === '7d') {
-        start = new Date(now.getTime() - 6 * 24 * 60 * 60 * 1000);
-        start.setHours(0, 0, 0, 0);
+        start = getOperationalDayStart(new Date(now.getTime() - 6 * 24 * 60 * 60 * 1000));
       } else if (r === 'mes') {
-        start = new Date(now.getFullYear(), now.getMonth(), 1, 0, 0, 0);
+        start = new Date(now.getFullYear(), now.getMonth(), 1, 3, 0, 0, 0);
       }
       return ventas.filter(v => new Date(v.created_at) >= start);
     }
@@ -874,14 +948,19 @@
       const bebTransf = todaySales.filter(v => v.metodo === 'transferencia').reduce((s, v) => s + Number(v.total || 0), 0);
       const bebUnidades = todaySales.reduce((s, v) => s + Number(v.cantidad || 0), 0);
       const savedFloat = Number(localStorage.getItem('cantina_cambio_inicial') || 0);
-      const lastMatch = cierresPartidos[0] || { efectivo: 0, transferencia: 0 };
+
+      const dayStart = getOperationalDayStart();
+      const todayMatchClose = cierresPartidos.find(c => new Date(c.created_at) >= dayStart) || null;
+      const mEfVal = todayMatchClose && todayMatchClose.efectivo > 0 ? formatDigitsWithDots(todayMatchClose.efectivo) : '';
+      const mTrVal = todayMatchClose && todayMatchClose.transferencia > 0 ? formatDigitsWithDots(todayMatchClose.transferencia) : '';
+      const flVal = savedFloat > 0 ? formatDigitsWithDots(savedFloat) : '';
 
       openModal(`
         <div class="space-y-4">
           <div class="flex items-center justify-between">
             <div>
-              <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-400">Hoy</span>
-              <h3 class="text-xl font-extrabold text-white">🧾 Cierre de caja</h3>
+              <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-400">Turno actual (reinicia 03:00 AM)</span>
+              <h3 class="text-2xl font-extrabold text-white">🧾 Cierre de caja</h3>
             </div>
             <button onclick="closeModal()" class="text-3xl text-slate-400 leading-none">&times;</button>
           </div>
@@ -890,54 +969,54 @@
             <!-- BLOQUE 1: BEBIDAS -->
             <div class="rounded-2xl bg-slate-950/90 border border-emerald-500/40 p-3.5 space-y-2.5">
               <div class="flex items-center justify-between">
-                <p class="text-sm font-extrabold text-emerald-300">🍺 Bebidas (automático)</p>
-                <span class="text-xs font-bold text-slate-400">${bebUnidades} u.</span>
+                <p class="text-base font-extrabold text-emerald-300">🍺 Bebidas (automático)</p>
+                <span class="text-sm font-bold text-slate-300">${bebUnidades} u.</span>
               </div>
-              <div class="grid grid-cols-2 gap-2 text-xs">
+              <div class="grid grid-cols-2 gap-2">
                 <div class="bg-slate-900 rounded-xl p-2.5">
-                  <span class="text-slate-400 block">Efectivo</span>
-                  <strong class="text-base text-emerald-400">${formatMoney(bebEfec)}</strong>
+                  <span class="text-xs text-slate-400 block">Efectivo</span>
+                  <strong class="text-lg text-emerald-400">${formatMoney(bebEfec)}</strong>
                 </div>
                 <div class="bg-slate-900 rounded-xl p-2.5">
-                  <span class="text-slate-400 block">Transferencia</span>
-                  <strong class="text-base text-sky-300">${formatMoney(bebTransf)}</strong>
+                  <span class="text-xs text-slate-400 block">Transferencia</span>
+                  <strong class="text-lg text-sky-300">${formatMoney(bebTransf)}</strong>
                 </div>
               </div>
               <div class="grid grid-cols-2 gap-2">
                 <div>
-                  <label class="block text-xs font-bold text-slate-300 mb-1">Cambio inicial ($)</label>
-                  <input id="ucFloat" type="number" min="0" inputmode="numeric" value="${savedFloat}" oninput="recalcUnifiedClose(${bebEfec})" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white font-extrabold" />
+                  <label class="block text-sm font-bold text-slate-300 mb-1">Cambio inicial ($)</label>
+                  <input id="ucFloat" type="text" inputmode="numeric" value="${flVal}" placeholder="Ej: 10.000" oninput="onMoneyInput(this, () => recalcUnifiedClose(${bebEfec}))" class="money-input w-full px-3 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-white font-extrabold" />
                 </div>
                 <div>
-                  <label class="block text-xs font-bold text-slate-300 mb-1">Efectivo contado ($)</label>
-                  <input id="ucReal" type="number" min="0" inputmode="numeric" placeholder="Contado" oninput="recalcUnifiedClose(${bebEfec})" class="w-full px-3 py-2 rounded-xl bg-slate-900 border-2 border-emerald-500/60 text-white font-extrabold" />
+                  <label class="block text-sm font-bold text-slate-300 mb-1">Efectivo contado ($)</label>
+                  <input id="ucReal" type="text" inputmode="numeric" placeholder="Contado" oninput="onMoneyInput(this, () => recalcUnifiedClose(${bebEfec}))" class="money-input w-full px-3 py-2.5 rounded-xl bg-slate-900 border-2 border-emerald-500/60 text-white font-extrabold" />
                 </div>
               </div>
-              <p id="ucDiffText" class="text-xs font-bold text-slate-300">Esperado en caja: ${formatMoney(savedFloat + bebEfec)}</p>
+              <p id="ucDiffText" class="text-sm font-bold text-slate-300">Esperado en caja: ${formatMoney(savedFloat + bebEfec)}</p>
             </div>
 
             <!-- BLOQUE 2: PARTIDOS -->
             <div class="rounded-2xl bg-slate-950/90 border border-sky-500/40 p-3.5 space-y-2.5">
-              <p class="text-sm font-extrabold text-sky-300">⚽ Partidos (carga el canchero)</p>
+              <p class="text-base font-extrabold text-sky-300">⚽ Partidos (carga el canchero)</p>
               <div class="grid grid-cols-2 gap-2">
                 <div>
-                  <label class="block text-xs font-bold text-emerald-300 mb-1">Efectivo ($)</label>
-                  <input id="ucMatchEf" type="number" min="0" inputmode="numeric" value="${Number(lastMatch.efectivo || 0)}" oninput="recalcUnifiedClose(${bebEfec})" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white font-extrabold" />
+                  <label class="block text-sm font-bold text-emerald-300 mb-1">Efectivo ($)</label>
+                  <input id="ucMatchEf" type="text" inputmode="numeric" value="${mEfVal}" placeholder="Ej: 20.000" oninput="onMoneyInput(this, () => recalcUnifiedClose(${bebEfec}))" class="money-input w-full px-3 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-white font-extrabold" />
                 </div>
                 <div>
-                  <label class="block text-xs font-bold text-sky-300 mb-1">Transferencia ($)</label>
-                  <input id="ucMatchTr" type="number" min="0" inputmode="numeric" value="${Number(lastMatch.transferencia || 0)}" oninput="recalcUnifiedClose(${bebEfec})" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white font-extrabold" />
+                  <label class="block text-sm font-bold text-sky-300 mb-1">Transferencia ($)</label>
+                  <input id="ucMatchTr" type="text" inputmode="numeric" value="${mTrVal}" placeholder="Ej: 20.000" oninput="onMoneyInput(this, () => recalcUnifiedClose(${bebEfec}))" class="money-input w-full px-3 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-white font-extrabold" />
                 </div>
               </div>
             </div>
 
             <!-- TOTAL GENERAL -->
             <div class="rounded-2xl bg-emerald-500/15 border border-emerald-400/50 p-3.5 flex items-center justify-between">
-              <span class="text-sm font-extrabold text-white">Total del día (Bebidas + Partidos):</span>
-              <span id="ucGrandTotal" class="text-2xl font-extrabold text-emerald-300">${formatMoney(bebEfec + bebTransf + Number(lastMatch.efectivo || 0) + Number(lastMatch.transferencia || 0))}</span>
+              <span class="text-sm font-extrabold text-white">Total del turno:</span>
+              <span id="ucGrandTotal" class="text-2xl font-extrabold text-emerald-300">${formatMoney(bebEfec + bebTransf + Number(todayMatchClose?.efectivo || 0) + Number(todayMatchClose?.transferencia || 0))}</span>
             </div>
 
-            <button type="submit" class="btn-tap w-full py-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-base shadow-lg">
+            <button type="submit" class="btn-tap w-full py-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-lg shadow-lg">
               ✓ Guardar cierre de caja
             </button>
           </form>
@@ -946,35 +1025,38 @@
     }
 
     function recalcUnifiedClose(bebEfec) {
-      const fl = Number(document.getElementById('ucFloat').value || 0);
+      const fl = parseMoneyInput('ucFloat');
       localStorage.setItem('cantina_cambio_inicial', String(fl));
-      const realRaw = document.getElementById('ucReal').value;
+      const realEl = document.getElementById('ucReal');
+      const realRaw = realEl ? String(realEl.value || '').replace(/\D/g, '') : '';
       const esperado = fl + bebEfec;
       const diffEl = document.getElementById('ucDiffText');
-      if (realRaw === '') {
-        diffEl.className = 'text-xs font-bold text-slate-300';
+      if (!realRaw) {
+        diffEl.className = 'text-sm font-bold text-slate-300';
         diffEl.textContent = `Esperado en caja: ${formatMoney(esperado)}`;
       } else {
-        const diff = Number(realRaw) - esperado;
-        diffEl.className = `text-xs font-extrabold ${diff === 0 ? 'text-emerald-300' : diff > 0 ? 'text-sky-300' : 'text-rose-300'}`;
-        diffEl.textContent = diff === 0 ? `✅ Caja perfecta (${formatMoney(Number(realRaw))})` : diff > 0 ? `➕ Sobran ${formatMoney(diff)}` : `⚠️ Faltan ${formatMoney(Math.abs(diff))}`;
+        const real = Number(realRaw);
+        const diff = real - esperado;
+        diffEl.className = `text-sm font-extrabold ${diff === 0 ? 'text-emerald-300' : diff > 0 ? 'text-sky-300' : 'text-rose-300'}`;
+        diffEl.textContent = diff === 0 ? `✅ Caja perfecta (${formatMoney(real)})` : diff > 0 ? `➕ Sobran ${formatMoney(diff)}` : `⚠️ Faltan ${formatMoney(Math.abs(diff))}`;
       }
 
-      const mEf = Number(document.getElementById('ucMatchEf').value || 0);
-      const mTr = Number(document.getElementById('ucMatchTr').value || 0);
+      const mEf = parseMoneyInput('ucMatchEf');
+      const mTr = parseMoneyInput('ucMatchTr');
       const bebTransf = filterSalesByRange('hoy').filter(v => v.metodo === 'transferencia').reduce((s, v) => s + Number(v.total || 0), 0);
       document.getElementById('ucGrandTotal').textContent = formatMoney(bebEfec + bebTransf + mEf + mTr);
     }
 
     function submitUnifiedClose(e, bebEfec, bebTransf, bebUnidades) {
       e.preventDefault();
-      const fl = Number(document.getElementById('ucFloat').value || 0);
-      const realRaw = document.getElementById('ucReal').value;
+      const fl = parseMoneyInput('ucFloat');
+      const realEl = document.getElementById('ucReal');
+      const realRaw = realEl ? String(realEl.value || '').replace(/\D/g, '') : '';
       const esperado = fl + bebEfec;
-      const realContado = realRaw !== '' ? Number(realRaw) : null;
+      const realContado = realRaw ? Number(realRaw) : null;
 
-      const mEf = Number(document.getElementById('ucMatchEf').value || 0);
-      const mTr = Number(document.getElementById('ucMatchTr').value || 0);
+      const mEf = parseMoneyInput('ucMatchEf');
+      const mTr = parseMoneyInput('ucMatchTr');
       const mTotal = mEf + mTr;
       const grandTotal = bebEfec + bebTransf + mTotal;
 
