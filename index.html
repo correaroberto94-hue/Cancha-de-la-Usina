@@ -114,10 +114,15 @@
           <h2 class="text-xl font-extrabold text-white">Resumen y gráficos</h2>
           <p class="text-sm text-slate-300">Ventas, ganancia neta, horas pico y cierres.</p>
         </div>
-        <div class="flex items-center gap-1 bg-slate-900 border border-slate-800 p-1 rounded-xl">
-          <button type="button" id="range-hoy" onclick="setResumenRange('hoy')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition bg-emerald-500 text-slate-950">Hoy</button>
-          <button type="button" id="range-7d" onclick="setResumenRange('7d')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition text-slate-400 hover:text-white">7 días</button>
-          <button type="button" id="range-mes" onclick="setResumenRange('mes')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition text-slate-400 hover:text-white">Mes</button>
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="flex items-center gap-1 bg-slate-900 border border-slate-800 p-1 rounded-xl">
+            <button type="button" id="range-hoy" onclick="setResumenRange('hoy')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition bg-emerald-500 text-slate-950">Hoy</button>
+            <button type="button" id="range-7d" onclick="setResumenRange('7d')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition text-slate-400 hover:text-white">7 días</button>
+            <button type="button" id="range-mes" onclick="setResumenRange('mes')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition text-slate-400 hover:text-white">Mes</button>
+            <button type="button" id="range-fecha" onclick="focusResumenCalendar()" class="px-3 py-1.5 rounded-lg text-xs font-bold transition text-slate-400 hover:text-white">📅 Día</button>
+          </div>
+          <input id="resumenDateInput" type="date" onchange="setResumenDate(this.value)"
+            class="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-white text-xs font-extrabold" />
         </div>
       </div>
 
@@ -975,16 +980,54 @@
       return start;
     }
 
-    function filterSalesByRange(forceRange = null) {
+    let resumenSelectedDate = '';
+
+    function getOperationalDayWindow(dateStr = '') {
+      let baseNow = new Date();
+      if (dateStr) {
+        const parts = String(dateStr).split('-').map(Number);
+        if (parts.length === 3 && parts.every(n => !Number.isNaN(n))) {
+          baseNow = new Date(parts[0], parts[1] - 1, parts[2], 12, 0, 0, 0);
+        }
+      }
+      const start = getOperationalDayStart(baseNow);
+      const end = new Date(start.getTime() + 24 * 60 * 60 * 1000);
+      return { start, end };
+    }
+
+    function getRangeWindow(forceRange = null) {
       const r = forceRange || resumenRange;
       const now = new Date();
+      if (r === 'fecha' && resumenSelectedDate) {
+        return getOperationalDayWindow(resumenSelectedDate);
+      }
       let start = getOperationalDayStart(now);
       if (r === '7d') {
         start = getOperationalDayStart(new Date(now.getTime() - 6 * 24 * 60 * 60 * 1000));
       } else if (r === 'mes') {
         start = new Date(now.getFullYear(), now.getMonth(), 1, 3, 0, 0, 0);
       }
-      return ventas.filter(v => new Date(v.created_at) >= start);
+      return { start, end: null };
+    }
+
+    function filterSalesByRange(forceRange = null) {
+      const { start, end } = getRangeWindow(forceRange);
+      return ventas.filter(v => {
+        const d = new Date(v.created_at);
+        if (d < start) return false;
+        if (end && d >= end) return false;
+        return true;
+      });
+    }
+
+    function filterMatchesByRange(forceRange = null) {
+      const { start, end } = getRangeWindow(forceRange);
+      return cierresPartidos.filter(c => {
+        const d = new Date(c.created_at);
+        if (d < start) return false;
+        if (end && d >= end) return false;
+        return true;
+      });
     }
 
     // ================== COBRAR PARTIDO EN EL MOMENTO ==================
@@ -1301,13 +1344,54 @@
     }
 
     // ================== PANTALLA 2: RESUMEN Y GRÁFICOS (SOLO DUEÑO) ==================
-    function setResumenRange(range) {
-      resumenRange = range;
-      ['hoy', '7d', 'mes'].forEach(r => {
-        document.getElementById('range-' + r).className = `px-3 py-1.5 rounded-lg text-xs font-bold transition ${
-          r === range ? 'bg-emerald-500 text-slate-950' : 'text-slate-400 hover:text-white'
+    function syncResumenRangeButtons() {
+      ['hoy', '7d', 'mes', 'fecha'].forEach(r => {
+        const btn = document.getElementById('range-' + r);
+        if (!btn) return;
+        btn.className = `px-3 py-1.5 rounded-lg text-xs font-bold transition ${
+          r === resumenRange ? 'bg-emerald-500 text-slate-950' : 'text-slate-400 hover:text-white'
         }`;
       });
+    }
+
+    function setResumenRange(range) {
+      resumenRange = range;
+      if (range !== 'fecha') {
+        resumenSelectedDate = '';
+        const inp = document.getElementById('resumenDateInput');
+        if (inp) inp.value = '';
+      }
+      syncResumenRangeButtons();
+      renderResumen();
+    }
+
+    function focusResumenCalendar() {
+      const inp = document.getElementById('resumenDateInput');
+      if (!inp) return;
+      if (!inp.value) {
+        const now = new Date();
+        const opStart = getOperationalDayStart(now);
+        const y = opStart.getFullYear();
+        const m = String(opStart.getMonth() + 1).padStart(2, '0');
+        const d = String(opStart.getDate()).padStart(2, '0');
+        inp.value = `${y}-${m}-${d}`;
+      }
+      setResumenDate(inp.value);
+      if (typeof inp.showPicker === 'function') {
+        try { inp.showPicker(); } catch (_) {}
+      } else {
+        inp.focus();
+      }
+    }
+
+    function setResumenDate(dateStr) {
+      if (!dateStr) {
+        setResumenRange('hoy');
+        return;
+      }
+      resumenSelectedDate = dateStr;
+      resumenRange = 'fecha';
+      syncResumenRangeButtons();
       renderResumen();
     }
 
@@ -1340,7 +1424,8 @@
         if (!cierresPartidos.length) {
           mcBox.innerHTML = `<p class="text-xs text-slate-400">Todavía no se cargaron cierres de caja de partidos.</p>`;
         } else {
-          mcBox.innerHTML = cierresPartidos.slice(0, 15).map(c => `
+          const filteredMatches = filterMatchesByRange();
+          mcBox.innerHTML = (!filteredMatches.length ? `<p class="text-xs text-slate-400">Sin cierres/partidos en la fecha elegida.</p>` : filteredMatches.slice(0, 30).map(c => `
             <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-950/70 border border-slate-800 text-xs">
               <div>
                 <p class="font-bold text-white">${new Date(c.created_at).toLocaleString('es-AR', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' })}</p>
@@ -1348,7 +1433,7 @@
               </div>
               <strong class="text-white text-sm">${formatMoney(c.total)}</strong>
             </div>
-          `).join('');
+          `).join(''));
         }
       }
 
@@ -1641,7 +1726,8 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `cantina_usina_${resumenRange}_${new Date().toISOString().slice(0, 10)}.csv`;
+      const tag = resumenRange === 'fecha' && resumenSelectedDate ? resumenSelectedDate : new Date().toISOString().slice(0, 10);
+      a.download = `cantina_usina_${resumenRange}_${tag}.csv`;
       a.click();
       URL.revokeObjectURL(url);
       toast('Excel (CSV) descargado');
