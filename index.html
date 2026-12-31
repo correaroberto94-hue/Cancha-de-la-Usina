@@ -66,10 +66,15 @@
         </div>
       </div>
 
-      <!-- CIERRE DE CAJA UNIFICADO (BEBIDAS + PARTIDOS EN 1 SOLA PANTALLA) -->
-      <button type="button" onclick="openUnifiedCloseModal()" class="btn-tap w-full py-3 px-4 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border-2 border-emerald-400/70 text-emerald-200 text-base font-extrabold text-center leading-tight">
-        🧾 Cierre de caja (Bebidas + Partidos)
-      </button>
+      <!-- BOTONES RÁPIDOS PARA EL CANCHERO -->
+      <div class="grid grid-cols-2 gap-2.5">
+        <button type="button" onclick="openChargeMatchModal()" class="btn-tap py-3.5 px-3 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border-2 border-sky-400/70 text-sky-200 text-base font-extrabold text-center leading-tight">
+          ⚽ Cobrar partido
+        </button>
+        <button type="button" onclick="openMyShiftModal()" class="btn-tap py-3.5 px-3 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border-2 border-emerald-400/70 text-emerald-200 text-base font-extrabold text-center leading-tight">
+          📋 Ver mi turno
+        </button>
+      </div>
     </div>
   </header>
 
@@ -978,6 +983,181 @@
         start = new Date(now.getFullYear(), now.getMonth(), 1, 3, 0, 0, 0);
       }
       return ventas.filter(v => new Date(v.created_at) >= start);
+    }
+
+    // ================== COBRAR PARTIDO EN EL MOMENTO ==================
+    function openChargeMatchModal() {
+      openModal(`
+        <div class="space-y-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <span class="text-xs font-extrabold uppercase tracking-wider text-sky-400">Turno actual</span>
+              <h3 class="text-2xl font-extrabold text-white">⚽ Cobrar partido</h3>
+            </div>
+            <button onclick="closeModal()" class="text-3xl text-slate-400 leading-none">&times;</button>
+          </div>
+          <p class="text-sm text-slate-300">Cargá lo que pagaron en este turno (si fue solo uno, dejá el otro vacío).</p>
+          <form onsubmit="submitSingleMatch(event)" class="space-y-3.5">
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-sm font-extrabold text-emerald-300 mb-1">💵 Efectivo ($)</label>
+                <input id="smEfectivo" type="text" inputmode="numeric" placeholder="Ej: 20.000"
+                  oninput="onMoneyInput(this, updateSingleMatchTotal)"
+                  class="money-input w-full px-3 py-3 rounded-xl bg-slate-950 border-2 border-emerald-500/60 text-white font-extrabold" />
+              </div>
+              <div>
+                <label class="block text-sm font-extrabold text-sky-300 mb-1">📲 Transf. ($)</label>
+                <input id="smTransf" type="text" inputmode="numeric" placeholder="Ej: 20.000"
+                  oninput="onMoneyInput(this, updateSingleMatchTotal)"
+                  class="money-input w-full px-3 py-3 rounded-xl bg-slate-950 border-2 border-sky-500/60 text-white font-extrabold" />
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-400 mb-1">Nota / Cancha (opcional)</label>
+              <input id="smNota" type="text" placeholder="Ej: Turno 21hs"
+                class="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-sm font-bold" />
+            </div>
+            <div class="rounded-2xl bg-sky-500/15 border border-sky-400/50 p-3 flex items-center justify-between">
+              <span class="text-sm font-extrabold text-white">Total partido:</span>
+              <span id="smTotalText" class="text-2xl font-extrabold text-sky-300">$0</span>
+            </div>
+            <button id="btnSaveMatch" type="submit" class="btn-tap w-full py-4 rounded-xl bg-sky-400 hover:bg-sky-300 text-slate-950 font-extrabold text-lg shadow-lg">
+              ✓ GUARDAR PARTIDO
+            </button>
+          </form>
+        </div>
+      `);
+    }
+
+    function updateSingleMatchTotal() {
+      const ef = parseMoneyInput('smEfectivo');
+      const tr = parseMoneyInput('smTransf');
+      document.getElementById('smTotalText').textContent = formatMoney(ef + tr);
+    }
+
+    async function submitSingleMatch(e) {
+      e.preventDefault();
+      const ef = parseMoneyInput('smEfectivo');
+      const tr = parseMoneyInput('smTransf');
+      const total = ef + tr;
+      if (total <= 0) {
+        toast('Ingresá un monto en efectivo o transferencia', 'warn');
+        return;
+      }
+      const nota = (document.getElementById('smNota')?.value || '').trim();
+      const row = {
+        efectivo: ef,
+        transferencia: tr,
+        total,
+        nota,
+        created_at: new Date().toISOString()
+      };
+
+      const btn = document.getElementById('btnSaveMatch');
+      btn.disabled = true;
+      btn.textContent = 'Guardando...';
+
+      if (useSupabase && navigator.onLine) {
+        try {
+          const { data, error } = await sb.from('cantina_partidos').insert(row).select().single();
+          if (error) throw error;
+          cierresPartidos.unshift({ ...row, id: data?.id || ('mp-' + Date.now()) });
+        } catch (_) {
+          cierresPartidos.unshift({ ...row, id: 'mp-' + Date.now() });
+        }
+      } else {
+        cierresPartidos.unshift({ ...row, id: 'mp-' + Date.now() });
+      }
+
+      persistLocal();
+      closeModal();
+      renderResumen();
+      toast(`✓ Partido guardado: ${formatMoney(total)}`);
+    }
+
+    // ================== VER MI TURNO (REVISAR Y AGREGAR LO QUE FALTE) ==================
+    function openMyShiftModal() {
+      const dayStart = getOperationalDayStart();
+      const bebList = filterSalesByRange('hoy');
+      const matList = cierresPartidos.filter(c => new Date(c.created_at) >= dayStart);
+
+      const bebEf = bebList.filter(v => v.metodo === 'efectivo').reduce((s, v) => s + Number(v.total || 0), 0);
+      const bebTr = bebList.filter(v => v.metodo === 'transferencia').reduce((s, v) => s + Number(v.total || 0), 0);
+      const matEf = matList.reduce((s, c) => s + Number(c.efectivo || 0), 0);
+      const matTr = matList.reduce((s, c) => s + Number(c.transferencia || 0), 0);
+      const totalGral = bebEf + bebTr + matEf + matTr;
+
+      openModal(`
+        <div class="space-y-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-400">Cierre automático 03:00 AM</span>
+              <h3 class="text-2xl font-extrabold text-white">📋 Mi turno de hoy</h3>
+            </div>
+            <button onclick="closeModal()" class="text-3xl text-slate-400 leading-none">&times;</button>
+          </div>
+
+          <div class="rounded-2xl bg-emerald-500/15 border-2 border-emerald-400/60 p-3.5 space-y-2">
+            <div class="flex justify-between items-center">
+              <span class="text-sm font-extrabold text-white">Total cargado hasta ahora:</span>
+              <strong class="text-2xl text-emerald-300">${formatMoney(totalGral)}</strong>
+            </div>
+            <div class="grid grid-cols-2 gap-2 text-xs">
+              <div class="bg-slate-950/70 rounded-xl p-2">
+                <span class="text-slate-400 block">💵 Efectivo total</span>
+                <strong class="text-base text-emerald-400">${formatMoney(bebEf + matEf)}</strong>
+              </div>
+              <div class="bg-slate-950/70 rounded-xl p-2">
+                <span class="text-slate-400 block">📲 Transf. total</span>
+                <strong class="text-base text-sky-300">${formatMoney(bebTr + matTr)}</strong>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" onclick="openChargeMatchModal()" class="py-2.5 px-3 rounded-xl bg-sky-500/20 border border-sky-400/50 text-sky-200 text-xs font-extrabold">
+              + Agregar partido
+            </button>
+            <button type="button" onclick="closeModal()" class="py-2.5 px-3 rounded-xl bg-emerald-500/20 border border-emerald-400/50 text-emerald-200 text-xs font-extrabold">
+              + Agregar bebida
+            </button>
+          </div>
+
+          <div class="space-y-1.5">
+            <p class="text-xs font-extrabold uppercase tracking-wider text-sky-300">⚽ Partidos cargados (${matList.length})</p>
+            <div class="space-y-1.5 max-h-36 overflow-y-auto pr-1">
+              ${!matList.length ? `<p class="text-xs text-slate-400 bg-slate-950/60 p-2.5 rounded-xl">Todavía no cargaste partidos hoy.</p>` :
+                matList.map(c => `
+                  <div class="flex justify-between items-center p-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs">
+                    <div>
+                      <p class="font-bold text-white">${new Date(c.created_at).toLocaleTimeString('es-AR', { hour:'2-digit', minute:'2-digit' })} ${c.nota ? '· ' + escapeHtml(c.nota) : ''}</p>
+                      <p class="text-slate-400">Ef: ${formatMoney(c.efectivo)} · Tr: ${formatMoney(c.transferencia)}</p>
+                    </div>
+                    <strong class="text-sky-300 text-sm">${formatMoney(c.total)}</strong>
+                  </div>
+                `).join('')
+              }
+            </div>
+          </div>
+
+          <div class="space-y-1.5">
+            <p class="text-xs font-extrabold uppercase tracking-wider text-emerald-300">🍺 Bebidas cargadas (${bebList.reduce((s, v) => s + Number(v.cantidad || 0), 0)} u.)</p>
+            <div class="space-y-1.5 max-h-40 overflow-y-auto pr-1">
+              ${!bebList.length ? `<p class="text-xs text-slate-400 bg-slate-950/60 p-2.5 rounded-xl">Todavía no cargaste bebidas hoy.</p>` :
+                bebList.map(v => `
+                  <div class="flex justify-between items-center p-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs">
+                    <div>
+                      <p class="font-bold text-white">${v.cantidad > 0 ? v.cantidad + '× ' : ''}${escapeHtml(v.nombre_producto)}</p>
+                      <p class="text-slate-400">${new Date(v.created_at).toLocaleTimeString('es-AR', { hour:'2-digit', minute:'2-digit' })} · <span class="capitalize">${v.metodo}</span></p>
+                    </div>
+                    <strong class="text-emerald-300 text-sm">${formatMoney(v.total)}</strong>
+                  </div>
+                `).join('')
+              }
+            </div>
+          </div>
+        </div>
+      `);
     }
 
     function openUnifiedCloseModal() {
